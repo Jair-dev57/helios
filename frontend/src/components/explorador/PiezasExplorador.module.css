@@ -2,7 +2,7 @@
 
 /* Sub-barra: modos de Compartidos y filtros de salud */
 .espacio { flex: 1; }
-.segmento { display: inline-flex; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--bg-surface-alt); }
+.segmento { display: inline-flex; padding: 2px; border-radius: var(--radius-full); background: var(--bg-surface-alt); }
 .segmento button { padding: 3px 12px; border: 0; border-radius: var(--radius-full); background: none; color: var(--text-secondary); font: inherit; cursor: pointer; }
 .segmento .cuenta { margin-left: 3px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .segmento button[aria-pressed='true'] { background: var(--bg-surface); color: var(--text-primary); font-weight: 500; box-shadow: var(--shadow-sm); }
@@ -11,16 +11,16 @@
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius-full);
-  background: none;
+  background: var(--bg-surface-alt);
   color: var(--text-secondary);
   font: inherit;
   cursor: pointer;
 }
 .chip i { width: 7px; height: 7px; border-radius: 50%; }
 .chip b { font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.chip[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text-primary); }
+.chip[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
 .segmento button:focus-visible, .chip:focus-visible, .botones button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Panel de informacion */
@@ -37,15 +37,15 @@
   justify-content: center;
   gap: 5px;
   padding: 6px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 7px;
-  background: var(--bg-surface);
+  background: var(--bg-surface-alt);
   color: var(--text-primary);
   font: inherit;
   font-size: 0.76rem;
   cursor: pointer;
 }
-.botones button:hover { border-color: var(--border-strong); }
+.botones button:hover { background: var(--bg-menu); }
 .botones .primario { grid-column: 1 / -1; border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 500; }
 .botones .primario:hover { background: var(--accent-hover); }
 .botones .peligro { border-color: var(--danger); color: var(--danger); }

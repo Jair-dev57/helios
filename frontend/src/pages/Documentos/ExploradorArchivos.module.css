@@ -3,7 +3,6 @@
   --sel: color-mix(in srgb, var(--accent) 22%, transparent);
   --raya: color-mix(in srgb, var(--bg-surface-alt) 45%, var(--bg-surface));
   background: var(--bg-surface);
-  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
   display: flex;
@@ -20,8 +19,7 @@
   align-items: center;
   gap: 0.6rem 0.75rem;
   padding: 0.6rem 0.75rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-surface);
+  background: var(--bg-menu);
   flex-wrap: wrap;
 }
 .navegacion { display: flex; gap: 2px; }
@@ -68,9 +66,8 @@
 .segmentos {
   display: inline-flex;
   padding: 2px;
-  border: 1px solid var(--border);
   border-radius: 7px;
-  background: var(--bg-surface);
+  background: var(--bg-surface-alt);
 }
 .segmentos button {
   width: 30px;
@@ -84,7 +81,7 @@
   color: var(--text-secondary);
   cursor: pointer;
 }
-.segmentos .segmentoActivo { background: var(--bg-surface-alt); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+.segmentos .segmentoActivo { background: var(--bg-surface); color: var(--text-primary); }
 
 .buscador { position: relative; display: inline-flex; align-items: center; color: var(--text-muted); }
 .buscador svg { position: absolute; left: 8px; pointer-events: none; }
@@ -92,9 +89,9 @@
   width: 200px;
   height: 30px;
   padding: 0 8px 0 28px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-surface);
+  background: var(--bg-surface-alt);
   color: var(--text-primary);
   font: inherit;
   font-size: 0.85rem;
@@ -106,16 +103,16 @@
   gap: 6px;
   height: 30px;
   padding: 0 0.75rem;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: 7px;
-  background: var(--bg-surface);
+  background: var(--bg-surface-alt);
   color: var(--text-primary);
   font: inherit;
   font-size: 0.85rem;
   white-space: nowrap;
   cursor: pointer;
 }
-.boton:hover { border-color: var(--text-muted); }
+.boton:hover { background: var(--bg-surface); }
 .botonPrimario { background: var(--accent); border-color: var(--accent); color: #fff; }
 .botonPrimario:hover { border-color: var(--accent); filter: brightness(1.05); }
 .boton kbd {
@@ -146,27 +143,27 @@
 .cuerpo { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
 
 /* Subbarra: filtro por tipo y etiquetas */
-.subbarra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-size: 0.78rem; color: var(--text-secondary); }
+.subbarra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px; font-size: 0.78rem; color: var(--text-secondary); }
 .chipFiltro {
   padding: 3px 10px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius-full);
-  background: none;
+  background: var(--bg-surface-alt);
   color: var(--text-secondary);
   font: inherit;
   cursor: pointer;
 }
 .chipFiltro:hover { color: var(--text-primary); }
-.chipFiltro[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text-primary); }
-.separador { width: 1px; height: 18px; margin: 0 4px; background: var(--border); }
+.chipFiltro[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
+.separador { width: 1px; height: 18px; margin: 0 4px; background: var(--bg-surface-alt); }
 .botonInfo[aria-pressed='true'] { background: var(--bg-surface-alt); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border); }
 
 /* ---------- Panel de informacion ---------- */
-.info { display: flex; flex-direction: column; gap: 14px; width: 280px; padding: 18px 16px; overflow-y: auto; border-left: 1px solid var(--border); font-size: 0.8rem; }
+.info { display: flex; flex-direction: column; gap: 14px; width: 280px; padding: 18px 16px; overflow-y: auto; background: var(--bg-menu); font-size: 0.8rem; }
 .infoCabecera { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .infoCabecera h2 { margin: 4px 0 0; font-size: 0.92rem; color: var(--text-primary); overflow-wrap: anywhere; }
 .infoSub { font-size: 0.75rem; color: var(--text-secondary); }
-.miniatura { display: grid; place-items: center; width: 140px; height: 100px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-base); }
+.miniatura { display: grid; place-items: center; width: 140px; height: 100px; border-radius: var(--radius-md); background: var(--bg-surface); }
 .infoNota { margin: 0; padding: 8px 10px; border-radius: var(--radius-md); background: var(--bg-surface-alt); color: var(--text-secondary); text-align: center; }
 .infoVacia { margin: auto 0; text-align: center; color: var(--text-muted); }
 .infoAviso { display: flex; align-items: center; gap: 6px; margin: 0; padding: 7px 10px; border-radius: var(--radius-md); background: var(--warning-soft); color: var(--warning); }
@@ -177,15 +174,15 @@
   align-items: center;
   gap: 3px;
   padding: 7px 4px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 8px;
-  background: var(--bg-surface);
+  background: var(--bg-surface-alt);
   color: var(--text-secondary);
   font: inherit;
   font-size: 0.72rem;
   cursor: pointer;
 }
-.infoBotones button:hover { border-color: var(--accent); color: var(--accent); }
+.infoBotones button:hover { color: var(--accent); }
 .infoBotones .infoPrimario { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 6px; border-color: var(--accent); background: var(--accent); color: #fff; font-size: 0.8rem; }
 .infoBotones .infoPrimario:hover { color: #fff; filter: brightness(1.05); }
 .infoBotones .infoActivo { color: var(--accent); }
@@ -299,7 +296,6 @@
   z-index: 1;
   padding: 0.45rem 0.75rem;
   background: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
   text-align: left;
   font-size: 0.75rem;
   font-weight: 500;
@@ -315,7 +311,6 @@
   font-variant-numeric: tabular-nums;
 }
 .lista tbody tr { cursor: default; user-select: none; }
-.lista tbody tr:nth-child(even) td { background: var(--raya); }
 .lista tbody tr:hover td { background: var(--bg-surface-alt); }
 .lista tbody tr[data-activo] td { background: var(--sel); }
 .lista tbody tr[data-sel] td { background: var(--accent-soft); }
@@ -361,7 +356,6 @@
   width: 220px;
   flex-shrink: 0;
   padding: 4px;
-  border-right: 1px solid var(--border);
   overflow-y: auto;
 }
 .vacioColumna { margin: 0; padding: 1rem; color: var(--text-muted); font-size: 0.82rem; }
