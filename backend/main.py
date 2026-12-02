@@ -27,6 +27,8 @@ from src.features.historial.controller import HistorialController
 from src.features.notificaciones.controller import NotificacionController
 from src.features.papelera.controller import PapeleraController
 from src.features.proyectos.controller import ProyectoController
+from src.features.respaldos.controller import RespaldoController
+from src.features.respaldos.services import detener_respaldos, iniciar_respaldos
 from src.features.tareas.controller import ColumnaController, TareaController
 
 cors_config = CORSConfig(
@@ -67,10 +69,13 @@ app = Litestar(
         EtiquetaController,
         PapeleraController,
         EmpresaController,
+        RespaldoController,
         publico_router,
     ],
     plugins=[db_plugin],
     on_app_init=[jwt_auth.on_app_init],
+    on_startup=[iniciar_respaldos],
+    on_shutdown=[detener_respaldos],
     cors_config=cors_config,
     debug=settings.DEBUG,
 )

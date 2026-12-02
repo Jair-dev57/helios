@@ -16,6 +16,11 @@ class Settings:
     # Chat con IA sobre los documentos: modelo barato, respuesta corta y tope diario por usuario
     OPENAI_MODELO_CHAT: str = os.getenv("OPENAI_MODELO_CHAT", "gpt-4o-mini")
     IA_CONSULTAS_DIARIAS: int = int(os.getenv("IA_CONSULTAS_DIARIAS", 50))
+    # Copias de seguridad automaticas (base de datos + archivos subidos), una vez al dia
+    RESPALDOS_ACTIVOS: bool = os.getenv("RESPALDOS_ACTIVOS", "true").lower() == "true"
+    RESPALDOS_HORA: int = int(os.getenv("RESPALDOS_HORA", 2))  # hora local del servidor, 0-23
+    RESPALDOS_RETENCION_DIAS: int = int(os.getenv("RESPALDOS_RETENCION_DIAS", 14))
+    RESPALDOS_DIR: str = os.getenv("RESPALDOS_DIR", str(BASE_DIR / "respaldos"))
     # Origenes del frontend separados por coma, ej: https://helios.midominio.com
     CORS_ORIGINS: list[str] = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
     DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"

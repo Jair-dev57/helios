@@ -111,12 +111,15 @@ export const iniciales = (texto) =>
     .map((p) => p[0].toUpperCase())
     .join('');
 
+// Una entrega se marca «pronto» cuando faltan este número de días o menos (RF-11)
+export const DIAS_ALERTA_ENTREGA = 3;
+
 // Salud de un proyecto, con los mismos colores del mapa del Inicio: 'ok' | 'pronto' | 'vencido' | 'sin'
 export function saludProyecto(proyecto, progreso) {
   if (['completado', 'cancelado'].includes(proyecto.estado) || !proyecto.fecha_vencimiento) return 'sin';
   if (progreso >= 100) return 'ok';
   const dias = diasHasta(proyecto.fecha_vencimiento);
-  return dias < 0 ? 'vencido' : dias <= 7 ? 'pronto' : 'ok';
+  return dias < 0 ? 'vencido' : dias <= DIAS_ALERTA_ENTREGA ? 'pronto' : 'ok';
 }
 export const SALUD = {
   ok: { texto: 'A tiempo', color: 'var(--success)' },
@@ -134,7 +137,7 @@ export function entregaProyecto(proyecto) {
   if (dias < 0) return { texto: `Vencido hace ${-dias} ${-dias === 1 ? 'día' : 'días'}`, tipo: 'vencida' };
   if (dias === 0) return { texto: 'Entrega hoy', tipo: 'pronto' };
   if (dias === 1) return { texto: 'Entrega mañana', tipo: 'pronto' };
-  if (dias <= 7) return { texto: `Vence en ${dias} días`, tipo: 'pronto' };
+  if (dias <= DIAS_ALERTA_ENTREGA) return { texto: `Vence en ${dias} días`, tipo: 'pronto' };
   return { texto: `${fecha} · en ${dias} días`, tipo: '' };
 }
 
