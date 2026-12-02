@@ -28,6 +28,7 @@ const MODULOS = {
           { to: '/proyectos/recientes', label: 'Recientes', Icon: Clock, seccion: 'proyectos' },
           { to: '/proyectos', label: 'Todos los proyectos', Icon: Layers, seccion: 'proyectos', activoEnProyectos: true, inicio: true },
           { to: '/proyectos/compartidos', label: 'Compartidos', Icon: Share2, seccion: 'proyectos' },
+          { to: '/asistente', label: 'Asistente IA', Icon: Sparkles, seccion: 'documentos' },
         ],
       },
       { titulo: 'Favoritos', favoritos: 'proyectos', items: [] },
@@ -239,11 +240,6 @@ const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
           {verArchivos && (
             <NavLink to="/archivos" onClick={abrirMenuDe('archivos')} className={claseRiel(modulo === 'archivos')}>
               <FolderOpen size={20} strokeWidth={1.6} /> <span>Archivos</span>
-            </NavLink>
-          )}
-          {tieneSeccion('documentos') && (
-            <NavLink to="/asistente" onClick={onCerrar} className={({ isActive }) => claseRiel(isActive)}>
-              <Sparkles size={20} strokeWidth={1.6} /> <span>Asistente</span>
             </NavLink>
           )}
           {tieneSeccion('actividad') && (
