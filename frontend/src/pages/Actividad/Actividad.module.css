@@ -189,7 +189,7 @@
 .cambio s { color: var(--text-muted); overflow-wrap: anywhere; }
 .cambio strong {
   padding: 1px 7px;
-  border-radius: 5px;
+  border-radius: 0;
   background: var(--bg-surface-alt);
   color: var(--text-primary);
   font-weight: 500;
@@ -224,7 +224,7 @@
   max-width: 220px;
   padding: 1px 8px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   color: var(--text-secondary);
   text-decoration: none;
   overflow: hidden;

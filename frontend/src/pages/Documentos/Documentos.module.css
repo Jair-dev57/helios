@@ -218,7 +218,7 @@
   max-width: 100%;
   padding: 3px 10px;
   border: 0;
-  border-radius: var(--radius-full);
+  border-radius: 0;
   background: var(--bg-surface-alt);
   color: var(--text-secondary);
   font: inherit;
@@ -238,7 +238,7 @@
 .contador {
   min-width: 20px;
   padding: 0 6px;
-  border-radius: var(--radius-full);
+  border-radius: 0;
   background: var(--bg-surface);
   font-size: 0.72rem;
   font-weight: 500;

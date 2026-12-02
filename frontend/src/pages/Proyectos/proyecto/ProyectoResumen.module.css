@@ -25,14 +25,14 @@
 .estados li, .equipo li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 36px; align-items: center; gap: 12px; }
 .estadoNombre, .persona { overflow: hidden; font-size: 0.8rem; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
 .estadoN { font-size: 0.78rem; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
-.pista { display: block; height: 8px; border-radius: 4px; background: var(--bg-surface-alt); }
-.pista i { display: block; height: 100%; min-width: 4px; border-radius: 4px; background: var(--accent); opacity: 0.45; }
+.pista { display: block; height: 8px; border-radius: 0; background: var(--bg-surface-alt); }
+.pista i { display: block; height: 100%; min-width: 4px; border-radius: 0; background: var(--accent); opacity: 0.45; }
 .pista i.final { opacity: 1; }
 
 /* Equipo */
 .equipo { gap: 10px; padding-block: 4px; }
 .equipo li { grid-template-columns: 24px minmax(0, 80px) minmax(0, 1fr) 32px; gap: 10px; }
-.carga { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 4px; background: var(--bg-surface-alt); }
+.carga { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 0; background: var(--bg-surface-alt); }
 .carga i { min-width: 0; }
 .cargaHecha { background: var(--accent); }
 .cargaVencida { background: var(--danger); }
