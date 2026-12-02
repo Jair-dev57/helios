@@ -20,7 +20,7 @@
   align-items: center;
   gap: 6px;
   padding: var(--space-4) 8px var(--space-3);
-  border-right: 1px solid transparent;
+  border-right: 1px solid var(--border);
   overflow-y: auto;
 }
 
@@ -330,6 +330,7 @@
 
 .footer {
   padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
 }
 
 .overlay {
