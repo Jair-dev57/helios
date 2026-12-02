@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 import re
 
 from openai import AsyncOpenAI
@@ -10,6 +11,7 @@ from src.features.busqueda.schemas import ResultadoBusqueda
 from src.features.tareas.models import TareaModel
 from src.features.documentos.models import DocumentoModel
 
+logger = logging.getLogger(__name__)
 client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
 MODELO_EMBEDDING = "text-embedding-3-small"
 UMBRAL_SIMILITUD_MINIMA = 0.25
@@ -40,8 +42,16 @@ async def indexar_entidad(
     entidad_id: int,
     texto: str,
 ) -> None:
-    """Genera el embedding de una entidad y lo guarda (o actualiza si ya existía)."""
-    embedding = await generar_embedding(texto)
+    """Genera el embedding de una entidad y lo guarda (o actualiza si ya existía).
+
+    Si la IA no responde (sin creditos, sin red...) solo se avisa en el log: guardar un proyecto,
+    una tarea o un archivo no debe fallar porque no se pudo indexar.
+    """
+    try:
+        embedding = await generar_embedding(texto)
+    except Exception:
+        logger.warning("No se pudo indexar %s %s para el buscador", entidad_tipo, entidad_id, exc_info=True)
+        return
 
     resultado = await db_session.execute(
         select(BusquedaEmbeddingModel).where(
@@ -175,21 +185,31 @@ async def indexar_fragmentos(
     nombre: str,
     contenido: str | None,
 ) -> None:
-    """Reemplaza los fragmentos de un documento por los de su contenido actual."""
-    await db_session.execute(delete(DocumentoFragmentoModel).where(DocumentoFragmentoModel.documento_id == documento_id))
+    """Reemplaza los fragmentos de un documento por los de su contenido actual.
+
+    Si la IA falla no se toca lo que ya habia y la subida sigue; scripts/indexar_fragmentos.py
+    genera luego los que falten.
+    """
     fragmentos = fragmentar(contenido)[:MAX_FRAGMENTOS_POR_DOCUMENTO] if contenido else []
-    for inicio in range(0, len(fragmentos), LOTE_EMBEDDINGS):
-        lote = fragmentos[inicio:inicio + LOTE_EMBEDDINGS]
-        # El nombre del archivo da contexto al fragmento ("Contrato prestaciones: ... 30 dias ...")
-        respuesta = await client.embeddings.create(model=MODELO_EMBEDDING, input=[f"{nombre}: {f}" for f in lote])
-        for i, (texto, dato) in enumerate(zip(lote, respuesta.data)):
-            db_session.add(DocumentoFragmentoModel(
-                documento_id=documento_id,
-                proyecto_id=proyecto_id,
-                orden=inicio + i,
-                texto=texto,
-                embedding=dato.embedding,
-            ))
+    nuevos: list[DocumentoFragmentoModel] = []
+    try:
+        for inicio in range(0, len(fragmentos), LOTE_EMBEDDINGS):
+            lote = fragmentos[inicio:inicio + LOTE_EMBEDDINGS]
+            # El nombre del archivo da contexto al fragmento ("Contrato prestaciones: ... 30 dias ...")
+            respuesta = await client.embeddings.create(model=MODELO_EMBEDDING, input=[f"{nombre}: {f}" for f in lote])
+            for i, (texto, dato) in enumerate(zip(lote, respuesta.data)):
+                nuevos.append(DocumentoFragmentoModel(
+                    documento_id=documento_id,
+                    proyecto_id=proyecto_id,
+                    orden=inicio + i,
+                    texto=texto,
+                    embedding=dato.embedding,
+                ))
+    except Exception:
+        logger.warning("No se pudieron indexar los fragmentos del documento %s", documento_id, exc_info=True)
+        return
+    await db_session.execute(delete(DocumentoFragmentoModel).where(DocumentoFragmentoModel.documento_id == documento_id))
+    db_session.add_all(nuevos)
     await db_session.commit()
 
 

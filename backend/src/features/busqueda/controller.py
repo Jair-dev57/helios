@@ -24,7 +24,10 @@ class BusquedaController(Controller):
             return RespuestaBusqueda(proyectos=[], tareas=[], documentos=[], clientes=[])
 
         ocultos = await documentos_ocultos(db_session, request)
-        resultados = await buscar(db_session, q.strip(), documentos_ocultos=ocultos)
+        try:
+            resultados = await buscar(db_session, q.strip(), documentos_ocultos=ocultos)
+        except Exception:
+            raise ClientException(detail="La búsqueda no está disponible en este momento.", status_code=503) from None
         # Proyectos que no puede ver y sus tareas (sus documentos ya vienen fuera por documentos_ocultos)
         sin_acceso = await proyectos_sin_acceso(db_session, request)
         visibles = lambda lista: [r for r in lista if r.proyecto_id not in sin_acceso]  # noqa: E731
@@ -34,6 +37,9 @@ class BusquedaController(Controller):
             documentos=visibles(resultados["documentos"]),
             clientes=resultados["clientes"],
         )
+
+
+_SIN_IA = "El servicio de IA no está disponible en este momento. Inténtalo más tarde."
 
 
 def _a_fuente(n: int, f: dict, consulta: str) -> FuenteIA:
@@ -84,9 +90,12 @@ class AsistenteController(Controller):
         if len(q) < 3:
             return []
         alcance = await _alcance(db_session, request, proyecto_id, carpeta_id)
-        fragmentos = await recuperar_fragmentos(
-            db_session, q, proyecto_id=proyecto_id, cliente_id=cliente_id, literal=True, k=10, **alcance
-        )
+        try:
+            fragmentos = await recuperar_fragmentos(
+                db_session, q, proyecto_id=proyecto_id, cliente_id=cliente_id, literal=True, k=10, **alcance
+            )
+        except Exception:
+            raise ClientException(detail=_SIN_IA, status_code=503) from None
         return [_a_fuente(i, f, q) for i, f in enumerate(fragmentos, 1)]
 
     @post("/preguntar")
@@ -98,9 +107,12 @@ class AsistenteController(Controller):
         alcance = await _alcance(db_session, request, data.proyecto_id, data.carpeta_id)
         usadas, limite = await consultas_hoy(db_session, usuario_id), settings.IA_CONSULTAS_DIARIAS
 
-        fragmentos = await recuperar_fragmentos(
-            db_session, pregunta, proyecto_id=data.proyecto_id, cliente_id=data.cliente_id, **alcance
-        )
+        try:
+            fragmentos = await recuperar_fragmentos(
+                db_session, pregunta, proyecto_id=data.proyecto_id, cliente_id=data.cliente_id, **alcance
+            )
+        except Exception:
+            raise ClientException(detail=_SIN_IA, status_code=503) from None
         if not fragmentos:
             return RespuestaIA(
                 respuesta="No encontré información sobre eso en los documentos.",
