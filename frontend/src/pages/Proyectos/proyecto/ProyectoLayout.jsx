@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, NavLink, Outlet, Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { FileClock, LayoutDashboard, Folder, ListChecks, CalendarClock, Sparkles, Pencil, Globe, Users, UserPlus, Lock } from 'lucide-react';
+import { FileClock, LayoutDashboard, Folder, ListChecks, CalendarClock, Pencil, Globe, Users, UserPlus, Lock } from 'lucide-react';
 import { obtenerProyecto, actualizarProyecto } from '../../../api/proyectos';
 import { listarClientes } from '../../../api/clientes';
 import { rutaEspacio } from '../../../api/espacios';
@@ -29,7 +29,6 @@ const PESTANAS = [
   { to: '', nombre: 'Resumen', Icono: LayoutDashboard, end: true },
   { to: 'documentos', nombre: 'Archivos', Icono: Folder },
   { to: 'tareas', nombre: 'Tareas', Icono: ListChecks },
-  { to: 'asistente', nombre: 'Preguntar a la IA', Icono: Sparkles },
 ];
 
 export default function ProyectoLayout() {

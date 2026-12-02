@@ -10,28 +10,8 @@ class ResultadoBusqueda(msgspec.Struct):
     proyecto_id: int | None = None
 
 
-class RespuestaBusqueda(msgspec.Struct):
-    proyectos: list[ResultadoBusqueda]
-    tareas: list[ResultadoBusqueda]
-    documentos: list[ResultadoBusqueda]
-    clientes: list[ResultadoBusqueda]
-
-
-class MensajeChat(msgspec.Struct):
-    rol: str  # "usuario" o "ia"
-    texto: str
-
-
-class PreguntaIA(msgspec.Struct):
-    pregunta: str
-    proyecto_id: int | None = None
-    carpeta_id: int | None = None
-    cliente_id: int | None = None
-    historial: list[MensajeChat] = msgspec.field(default_factory=list)
-
-
-class FuenteIA(msgspec.Struct):
-    n: int
+class PasajeBusqueda(msgspec.Struct):
+    """Un pasaje del contenido de un documento que coincide con la busqueda."""
     documento_id: int
     nombre: str
     tipo: str | None
@@ -40,17 +20,12 @@ class FuenteIA(msgspec.Struct):
     proyecto_color: str | None
     fragmento: str
     similitud: float
-    coincidencia: str = "semantica"
+    coincidencia: str  # "exacta" (palabra clave) o "semantica"
 
 
-class RespuestaIA(msgspec.Struct):
-    respuesta: str
-    fuentes: list[FuenteIA]
-    desde_cache: bool
-    usadas: int
-    limite: int
-
-
-class CupoIA(msgspec.Struct):
-    usadas: int
-    limite: int
+class RespuestaBusqueda(msgspec.Struct):
+    proyectos: list[ResultadoBusqueda]
+    tareas: list[ResultadoBusqueda]
+    documentos: list[ResultadoBusqueda]
+    clientes: list[ResultadoBusqueda]
+    contenido: list[PasajeBusqueda] = msgspec.field(default_factory=list)

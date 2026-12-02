@@ -34,13 +34,3 @@ class DocumentoFragmentoModel(Base):
     orden: Mapped[int] = mapped_column(Integer)
     texto: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float]] = mapped_column(Vector(1536))
-
-
-class ConsultaIAModel(Base):
-    """Una pregunta que llego al modelo de lenguaje; sirve para el tope diario por usuario."""
-
-    __tablename__ = "consultas_ia"
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)

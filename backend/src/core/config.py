@@ -13,9 +13,6 @@ class Settings:
     JWT_SECRET: str = os.getenv("JWT_SECRET", "cambiar_esta_clave_en_produccion")
     JWT_EXPIRATION_MINUTES: int = int(os.getenv("JWT_EXPIRATION_MINUTES", 30))
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY")
-    # Chat con IA sobre los documentos: modelo barato, respuesta corta y tope diario por usuario
-    OPENAI_MODELO_CHAT: str = os.getenv("OPENAI_MODELO_CHAT", "gpt-4o-mini")
-    IA_CONSULTAS_DIARIAS: int = int(os.getenv("IA_CONSULTAS_DIARIAS", 50))
     # Copias de seguridad automaticas (base de datos + archivos subidos), una vez al dia
     RESPALDOS_ACTIVOS: bool = os.getenv("RESPALDOS_ACTIVOS", "true").lower() == "true"
     RESPALDOS_HORA: int = int(os.getenv("RESPALDOS_HORA", 2))  # hora local del servidor, 0-23

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Layers, Users, Settings, LogOut, X, ChevronsLeft, ListChecks, CalendarDays,
-  Activity, House, Sparkles, FolderOpen, Clock, Share2, Trash2, Archive, Plus,
+  Activity, House, FolderOpen, Clock, Share2, Trash2, Archive, Plus,
 } from 'lucide-react';
 import { listarMisTareas, EVENTO_MIS_TAREAS } from '../api/tareas';
 import { listarEspacios, EVENTO_ESPACIOS } from '../api/espacios';
@@ -28,7 +28,6 @@ const MODULOS = {
           { to: '/proyectos/recientes', label: 'Recientes', Icon: Clock, seccion: 'proyectos' },
           { to: '/proyectos', label: 'Todos los proyectos', Icon: Layers, seccion: 'proyectos', activoEnProyectos: true, inicio: true },
           { to: '/proyectos/compartidos', label: 'Compartidos', Icon: Share2, seccion: 'proyectos' },
-          { to: '/asistente', label: 'Asistente IA', Icon: Sparkles, seccion: 'documentos' },
         ],
       },
       { titulo: 'Favoritos', favoritos: 'proyectos', items: [] },

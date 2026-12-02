@@ -13,8 +13,6 @@ import ProyectoLayout from '../pages/Proyectos/proyecto/ProyectoLayout';
 import ProyectoResumen from '../pages/Proyectos/proyecto/ProyectoResumen';
 import Documentos from '../pages/Documentos/Documentos';
 import ProyectoTareas from '../pages/Proyectos/proyecto/ProyectoTareas';
-import ProyectoAsistente from '../pages/Proyectos/proyecto/ProyectoAsistente';
-import Asistente from '../pages/Asistente/Asistente';
 import Inicio from '../pages/Inicio/Inicio';
 import Configuracion from '../pages/Configuracion/Configuracion';
 import MisTareas from '../pages/MisTareas/MisTareas';
@@ -62,7 +60,6 @@ const AppRoutes = () => {
             <Route path="dashboard" element={<Navigate to="/proyectos" replace />} />
             <Route path="mis-tareas" element={<PrivateRoute seccion="mis_tareas"><MisTareas /></PrivateRoute>} />
             <Route path="calendario" element={<PrivateRoute seccion="calendario"><Calendario /></PrivateRoute>} />
-            <Route path="asistente" element={<PrivateRoute seccion="documentos"><Asistente /></PrivateRoute>} />
             <Route path="actividad" element={<PrivateRoute seccion="actividad"><Actividad /></PrivateRoute>} />
             {/* Espacios de archivos: el explorador de Documentos con el espacio como proyecto */}
             <Route path="archivos" element={<PrivateRoute seccion="archivos"><EspacioLayout personal /></PrivateRoute>}>
@@ -96,7 +93,6 @@ const AppRoutes = () => {
               <Route index element={<ProyectoResumen />} />
               <Route path="documentos" element={<Documentos />} />
               <Route path="tareas" element={<ProyectoTareas />} />
-              <Route path="asistente" element={<ProyectoAsistente />} />
             </Route>
             <Route path="clientes" element={<Navigate to="/proyectos/clientes" replace />} />
             {/* Equipo ahora vive dentro de Configuracion */}

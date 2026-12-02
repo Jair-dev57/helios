@@ -103,53 +103,73 @@ async def _proyecto_id_de(db_session: AsyncSession, entidad_tipo: str, entidad_i
     return None
 
 
+def _patron_literal(texto: str) -> str:
+    return "%" + texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
 async def buscar(
     db_session: AsyncSession,
     query: str,
     limite_por_tipo: int = 5,
     documentos_ocultos: set[int] | None = None,
+    proyecto_id: int | None = None,
 ) -> dict[str, list[ResultadoBusqueda]]:
-    """Busca por similitud semántica entre todas las entidades indexadas (sin los documentos_ocultos)."""
-    embedding_query = await generar_embedding(query)
+    """Busca proyectos, tareas, documentos y clientes por palabras clave (coincidencia literal) y por significado.
 
-    resultados: dict[str, list[ResultadoBusqueda]] = {
-        "proyectos": [],
-        "tareas": [],
-        "documentos": [],
-        "clientes": [],
+    Con proyecto_id solo busca las tareas y los documentos de ese proyecto. Si la IA no responde
+    (sin creditos, sin red) la busqueda sigue funcionando con la coincidencia literal.
+    """
+    try:
+        embedding_query = await generar_embedding(query)
+    except Exception:
+        logger.warning("Busqueda sin similitud semantica: no se pudo generar el embedding", exc_info=True)
+        embedding_query = None
+
+    resultados: dict[str, list[ResultadoBusqueda]] = {"proyectos": [], "tareas": [], "documentos": [], "clientes": []}
+    tipos = {"tareas": "tarea", "documentos": "documento"} if proyecto_id is not None else {
+        "proyectos": "proyecto", "tareas": "tarea", "documentos": "documento", "clientes": "cliente",
     }
+    # Dentro de un proyecto se piden mas candidatos porque despues se descartan los de otros proyectos
+    candidatos = limite_por_tipo * (10 if proyecto_id is not None else 1)
+    patron = _patron_literal(query)
 
-    for tipo in resultados.keys():
-        entidad_tipo_singular = tipo[:-1] if tipo != "clientes" else "cliente"
-        stmt = (
-            select(
-                BusquedaEmbeddingModel,
-                BusquedaEmbeddingModel.embedding.cosine_distance(embedding_query).label("distancia"),
-            )
-            .where(BusquedaEmbeddingModel.entidad_tipo == entidad_tipo_singular)
-            .order_by("distancia")
-            .limit(limite_por_tipo)
-        )
-        if entidad_tipo_singular == "documento" and documentos_ocultos:
-            stmt = stmt.where(BusquedaEmbeddingModel.entidad_id.not_in(documentos_ocultos))
-        filas = (await db_session.execute(stmt)).all()
-        for fila_modelo, distancia in filas:
-            similitud = round(1 - distancia, 4)
-            if similitud < UMBRAL_SIMILITUD_MINIMA:
+    for tipo, singular in tipos.items():
+        base = select(BusquedaEmbeddingModel).where(BusquedaEmbeddingModel.entidad_tipo == singular)
+        if singular == "documento" and documentos_ocultos:
+            base = base.where(BusquedaEmbeddingModel.entidad_id.not_in(documentos_ocultos))
+
+        encontradas: list[tuple[BusquedaEmbeddingModel, float]] = [
+            (f, 1.0) for f in (await db_session.execute(
+                base.where(BusquedaEmbeddingModel.texto_indexado.ilike(patron, escape="\\")).limit(candidatos)
+            )).scalars().all()
+        ]
+        if embedding_query is not None:
+            distancia = BusquedaEmbeddingModel.embedding.cosine_distance(embedding_query).label("distancia")
+            filas = (await db_session.execute(
+                base.add_columns(distancia).order_by(distancia).limit(candidatos)
+            )).all()
+            encontradas += [(f, round(1 - d, 4)) for f, d in filas if 1 - d >= UMBRAL_SIMILITUD_MINIMA]
+
+        vistos: set[int] = set()
+        for fila, similitud in encontradas:
+            if fila.id in vistos:
                 continue
-            proyecto_id = await _proyecto_id_de(db_session, fila_modelo.entidad_tipo, fila_modelo.entidad_id)
-            resultados[tipo].append(
-                ResultadoBusqueda(
-                    entidad_tipo=fila_modelo.entidad_tipo,
-                    entidad_id=fila_modelo.entidad_id,
-                    titulo=fila_modelo.texto_indexado.split("\n")[0][:100],
-                    subtitulo=None,
-                    similitud=similitud,
-                    proyecto_id=proyecto_id,
-                )
-            )
-
+            vistos.add(fila.id)
+            pid = await _proyecto_id_de(db_session, fila.entidad_tipo, fila.entidad_id)
+            if proyecto_id is not None and pid != proyecto_id:
+                continue
+            resultados[tipo].append(ResultadoBusqueda(
+                entidad_tipo=fila.entidad_tipo,
+                entidad_id=fila.entidad_id,
+                titulo=fila.texto_indexado.split("\n")[0][:100],
+                subtitulo=None,
+                similitud=similitud,
+                proyecto_id=pid,
+            ))
+            if len(resultados[tipo]) >= limite_por_tipo:
+                break
     return resultados
+
 
 # ---------- Busqueda dentro del contenido de los documentos ----------
 
