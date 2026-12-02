@@ -14,3 +14,6 @@ wheels/
 .env.*
 uploads/
 publico/
+
+# Copias de seguridad generadas por el servidor
+/respaldos/
