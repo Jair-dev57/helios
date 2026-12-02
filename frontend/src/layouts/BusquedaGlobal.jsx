@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Search, Folder, ListTodo, FileText, Users, Loader2, TextSearch } from 'lucide-react';
+import { Search, Folder, ListTodo, FileText, Users, Sparkles, TextSearch } from 'lucide-react';
 import { buscarGlobal } from '../api/busqueda';
 import IconoArchivo from '../components/ui/IconoArchivo';
 import styles from './BusquedaGlobal.module.css';
@@ -109,17 +109,20 @@ const BusquedaGlobal = () => {
   return (
     <div className={styles.contenedor} ref={contenedorRef}>
       <div className={styles.inputWrapper}>
-        <Search size={16} className={styles.iconoBusqueda} />
+        {/* Desde 3 letras también se busca dentro de los documentos con IA: el logo lo avisa y late mientras piensa */}
+        {query.trim().length >= 3
+          ? <Sparkles size={16} className={cargando ? styles.pensando : styles.iconoIA} aria-hidden="true" />
+          : <Search size={16} className={styles.iconoBusqueda} aria-hidden="true" />}
         <input
           type="text"
           placeholder={alcanceId ? 'Buscar en este proyecto…' : 'Buscar proyectos, tareas, documentos, clientes...'}
           value={query}
           onChange={manejarCambio}
           onFocus={() => query.trim().length >= 2 && setAbierto(true)}
+          title="Busca por nombre y, desde 3 letras, también dentro de los documentos con IA"
           className={styles.input}
           aria-label="Buscar"
         />
-        {cargando && <Loader2 size={15} className={styles.spinner} />}
         {proyectoId && (
           <div className={styles.alcance} role="group" aria-label="Dónde buscar">
             <button type="button" className={soloProyecto ? styles.alcanceActivo : ''} aria-pressed={soloProyecto} onClick={() => setSoloProyecto(true)}>Este proyecto</button>
@@ -147,6 +150,7 @@ const BusquedaGlobal = () => {
                   >
                     <Icon size={15} className={styles.resultadoIcono} />
                     <span className={styles.resultadoTitulo}>{item.titulo}</span>
+                    {item.similitud < 1 && <Sparkles size={12} className={styles.marcaIA} aria-label="Encontrado por significado (IA)"><title>Encontrado por significado (IA)</title></Sparkles>}
                   </button>
                 ))}
               </div>
@@ -154,13 +158,14 @@ const BusquedaGlobal = () => {
           })}
           {pasajes.length > 0 && (
             <div className={styles.seccion}>
-              <div className={styles.seccionTitulo}><TextSearch size={12} /> En el contenido de los documentos</div>
+              <div className={styles.seccionTitulo}><TextSearch size={12} /> En el contenido de los documentos <Sparkles size={11} className={styles.marcaIA} aria-hidden="true" /></div>
               {pasajes.map((p) => (
                 <button key={`${p.documento_id}`} className={`${styles.resultado} ${styles.pasaje}`} onClick={() => irAPasaje(p)}>
                   <IconoArchivo tipo={p.tipo} size={18} />
                   <span className={styles.pasajeCuerpo}>
                     <span className={styles.pasajeCabecera}>
                       <span className={styles.resultadoTitulo}>{p.nombre}</span>
+                      {p.coincidencia === 'semantica' && <Sparkles size={12} className={styles.marcaIA} aria-label="Encontrado por significado (IA)"><title>Encontrado por significado (IA)</title></Sparkles>}
                       {!alcanceId && <span className={styles.pasajeProyecto}><i style={{ background: p.proyecto_color || 'var(--accent)' }} />{p.proyecto_nombre}</span>}
                     </span>
                     <span className={styles.pasajeTexto}>{p.fragmento}</span>

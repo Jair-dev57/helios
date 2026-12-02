@@ -144,3 +144,10 @@
 .pasajeProyecto { display: inline-flex; align-items: center; flex-shrink: 0; gap: 5px; font-size: var(--text-xs); color: var(--text-muted); }
 .pasajeProyecto i { width: 7px; height: 7px; border-radius: 50%; }
 .pasajeTexto { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--text-xs); line-height: 1.45; color: var(--text-secondary); }
+
+/* Logo de IA: la busqueda entiende el significado, no solo las palabras */
+.iconoIA { color: var(--accent); flex-shrink: 0; }
+.pensando { color: var(--accent); flex-shrink: 0; animation: pensar 1s ease-in-out infinite; }
+.marcaIA { color: var(--accent); flex-shrink: 0; }
+@keyframes pensar { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
+@media (prefers-reduced-motion: reduce) { .pensando { animation: none; } }
