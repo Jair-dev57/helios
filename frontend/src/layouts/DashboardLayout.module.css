@@ -19,7 +19,6 @@
   box-sizing: border-box;
   flex-shrink: 0;
   padding: 0 var(--space-6);
-  border-bottom: 1px solid var(--border);
   background: var(--bg-surface);
 }
 
