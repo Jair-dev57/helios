@@ -171,7 +171,7 @@ const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
     if (nuevoEquipo) {
       return (
         <button key={to} type="button" className={`${styles.navItem} ${styles.nuevoEquipo}`} onClick={() => setCreandoEquipo(true)}>
-          <Plus size={17} strokeWidth={1.6} className={styles.navIcon} />
+          <Plus size={16} strokeWidth={1.4} className={styles.navIcon} />
           <span className={styles.texto}>Nuevo equipo</span>
         </button>
       );
@@ -186,7 +186,7 @@ const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
     const n = contador ? contadores[contador] : 0;
     const contenido = (
       <>
-        {Icon && <Icon size={17} strokeWidth={1.6} className={styles.navIcon} />}
+        {Icon && <Icon size={16} strokeWidth={1.4} className={styles.navIcon} />}
         {color !== undefined && <span className={styles.puntoEquipo} style={{ background: color || 'var(--accent)' }} aria-hidden="true" />}
         <span className={styles.texto}>{label}</span>
         {n > 0 && <span className={styles.contador}>{n}</span>}
@@ -219,32 +219,32 @@ const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
           </button>
 
           <NavLink to="/" end onClick={onCerrar} className={({ isActive }) => claseRiel(isActive)}>
-            <House size={20} strokeWidth={1.6} /> <span>Inicio</span>
+            <House size={18} strokeWidth={1.4} /> <span>Inicio</span>
           </NavLink>
           {tieneSeccion('mis_tareas') && (
             <NavLink to="/mis-tareas" onClick={onCerrar} className={({ isActive }) => claseRiel(isActive)}>
-              <ListChecks size={20} strokeWidth={1.6} /> <span>Mis tareas</span>
+              <ListChecks size={18} strokeWidth={1.4} /> <span>Mis tareas</span>
               {contadores.misTareas > 0 && <span className={styles.rielContador}>{contadores.misTareas}</span>}
             </NavLink>
           )}
           {inicioProyectos && (
             <NavLink to={inicioProyectos} onClick={abrirMenuDe('proyectos')} className={claseRiel(modulo === 'proyectos')}>
-              <Layers size={20} strokeWidth={1.6} /> <span>Proyectos</span>
+              <Layers size={18} strokeWidth={1.4} /> <span>Proyectos</span>
             </NavLink>
           )}
           {tieneSeccion('calendario') && (
             <NavLink to="/calendario" onClick={onCerrar} className={({ isActive }) => claseRiel(isActive)}>
-              <CalendarDays size={20} strokeWidth={1.6} /> <span>Calendario</span>
+              <CalendarDays size={18} strokeWidth={1.4} /> <span>Calendario</span>
             </NavLink>
           )}
           {verArchivos && (
             <NavLink to="/archivos" onClick={abrirMenuDe('archivos')} className={claseRiel(modulo === 'archivos')}>
-              <FolderOpen size={20} strokeWidth={1.6} /> <span>Archivos</span>
+              <FolderOpen size={18} strokeWidth={1.4} /> <span>Archivos</span>
             </NavLink>
           )}
           {tieneSeccion('actividad') && (
             <NavLink to="/actividad" onClick={onCerrar} className={({ isActive }) => claseRiel(isActive)}>
-              <Activity size={20} strokeWidth={1.6} /> <span>Actividad</span>
+              <Activity size={18} strokeWidth={1.4} /> <span>Actividad</span>
             </NavLink>
           )}
 
@@ -257,10 +257,10 @@ const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
               aria-label="Configuración"
               title="Configuración"
             >
-              <Settings size={19} />
+              <Settings size={17} strokeWidth={1.4} />
             </NavLink>
             <button type="button" className={`${styles.rielBoton} ${styles.salir}`} onClick={handleLogout} aria-label="Cerrar sesión" title="Cerrar sesión">
-              <LogOut size={19} />
+              <LogOut size={17} strokeWidth={1.4} />
             </button>
           </div>
         </nav>
@@ -278,7 +278,7 @@ const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
                 aria-label={`Ocultar menú de ${MODULOS[modulo].titulo}`}
                 title="Ocultar menú (Ctrl+B)"
               >
-                <ChevronsLeft size={18} />
+                <ChevronsLeft size={16} strokeWidth={1.4} />
               </button>
             </div>
             <div className={styles.nav}>
