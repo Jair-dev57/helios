@@ -690,6 +690,9 @@ export default function ExploradorArchivos({
                   {nombreOInput(clave, d.nombre, styles.nombre)}
                   <Marcas item={d} favorito={favoritos.has(`d:${d.id}`)} etiquetasPorId={etiquetasPorId} />
                   {/* En la última columna, que ocupa el ancho que sobra, se muestran los datos del archivo */}
+                  <span className={`${styles.datoColumna} ${styles.datoTipo}`}>{claseArchivo(d.tipo)}</span>
+                  <span className={`${styles.datoColumna} ${styles.datoPor}`} title={d.modificado_por || ''}>{d.modificado_por || '—'}</span>
+                  <span className={`${styles.datoColumna} ${styles.datoVersion}`}>v{d.version_actual}</span>
                   <span className={`${styles.datoColumna} ${styles.datoFecha}`} title={fechaCompleta(d.updated_at)}>{fechaRelativa(d.updated_at)}</span>
                   <span className={`${styles.datoColumna} ${styles.datoTamano}`}>{formatoTamano(d.tamano)}</span>
                 </div>
