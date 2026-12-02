@@ -56,7 +56,7 @@
 
 .ruta b {
   padding: 2px 8px;
-  border-radius: 0;
+  border-radius: 6px;
   background: var(--bg-surface-alt);
   color: var(--text-primary);
   font-weight: 500;
@@ -453,7 +453,7 @@
 .pieIzquierda kbd {
   padding: 0 4px;
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: 4px;
   font-family: inherit;
   font-size: 0.7rem;
 }

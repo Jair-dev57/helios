@@ -388,7 +388,7 @@
   margin-left: auto;
   flex-shrink: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: 5px;
   background: none;
   color: var(--text-on-sidebar-muted);
   cursor: pointer;

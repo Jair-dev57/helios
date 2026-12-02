@@ -27,7 +27,7 @@
   height: 32px;
   padding: 0 0.85rem;
   border: 1px solid var(--danger-soft);
-  border-radius: 0;
+  border-radius: 7px;
   background: var(--bg-surface);
   color: var(--danger);
   font: inherit;
@@ -89,7 +89,7 @@
   height: 32px;
   padding: 0 0.8rem;
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: 7px;
   background: var(--bg-surface);
   color: var(--text-primary);
   font: inherit;
@@ -104,7 +104,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 0;
+  border-radius: 7px;
   background: none;
   color: var(--text-muted);
   cursor: pointer;

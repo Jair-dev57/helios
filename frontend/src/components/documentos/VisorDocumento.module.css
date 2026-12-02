@@ -104,7 +104,7 @@
   padding: 5px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: 10px;
   box-shadow: var(--shadow-lg);
 }
 .menu button {
@@ -114,7 +114,7 @@
   gap: 10px;
   padding: 8px 10px;
   border: none;
-  border-radius: 0;
+  border-radius: 7px;
   background: none;
   color: var(--text-primary);
   font: inherit;
@@ -127,7 +127,7 @@
 .menuVersiones { width: 280px; }
 .menuVersiones b { min-width: 2rem; font-variant-numeric: tabular-nums; }
 .menuVersiones button > span:not([class]) { flex: 1; min-width: 0; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu .menuEnlace { margin-top: 4px; border-top: 1px solid var(--border); border-radius: 0; color: var(--accent); }
+.menu .menuEnlace { margin-top: 4px; border-top: 1px solid var(--border); border-radius: 0 0 7px 7px; color: var(--accent); }
 .menuEstado { margin: 0; padding: 8px 10px; font-size: 0.85rem; color: var(--text-secondary); }
 
 /* ---------- Pestañas y selector de version ---------- */

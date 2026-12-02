@@ -2,8 +2,8 @@
 
 /* Sub-barra: modos de Compartidos y filtros de salud */
 .espacio { flex: 1; }
-.segmento { display: inline-flex; padding: 2px; border-radius: 0; background: var(--bg-surface-alt); }
-.segmento button { padding: 3px 12px; border: 0; border-radius: 0; background: none; color: var(--text-secondary); font: inherit; cursor: pointer; }
+.segmento { display: inline-flex; padding: 2px; border-radius: var(--radius-full); background: var(--bg-surface-alt); }
+.segmento button { padding: 3px 12px; border: 0; border-radius: var(--radius-full); background: none; color: var(--text-secondary); font: inherit; cursor: pointer; }
 .segmento .cuenta { margin-left: 3px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .segmento button[aria-pressed='true'] { background: var(--bg-surface); color: var(--text-primary); font-weight: 500; box-shadow: var(--shadow-sm); }
 .chip {
@@ -12,7 +12,7 @@
   gap: 6px;
   padding: 3px 10px;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-full);
   background: var(--bg-surface-alt);
   color: var(--text-secondary);
   font: inherit;
@@ -38,7 +38,7 @@
   gap: 5px;
   padding: 6px;
   border: 0;
-  border-radius: 0;
+  border-radius: 7px;
   background: var(--bg-surface-alt);
   color: var(--text-primary);
   font: inherit;
