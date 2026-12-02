@@ -20,7 +20,7 @@
   align-items: center;
   gap: 6px;
   padding: var(--space-4) 8px var(--space-3);
-  border-right: 1px solid var(--border);
+  border-right: 1px solid transparent;
   overflow-y: auto;
 }
 
@@ -57,7 +57,7 @@
   gap: 4px;
   border-radius: var(--radius-md);
   color: var(--text-on-sidebar-muted);
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   font-weight: 400;
   letter-spacing: 0.01em;
   text-decoration: none;
@@ -70,8 +70,18 @@
 /* Lo activo: dorado con letra blanca, como el boton principal */
 .rielActivo,
 .rielActivo:hover {
-  background: var(--accent-soft);
+  background: transparent;
   color: var(--accent);
+}
+.rielActivo::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 .rielItem:focus-visible,
 .rielBoton:focus-visible,
@@ -161,7 +171,7 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: var(--text-base);
+  font-size: 0.95rem;
   font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--text-on-sidebar);
@@ -186,7 +196,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-on-sidebar-muted);
-  opacity: 0.55;
+  opacity: 0.45;
   white-space: nowrap;
 }
 
@@ -200,7 +210,7 @@
   padding: 0 12px;
   border-radius: var(--radius-md);
   color: var(--text-on-sidebar-muted);
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   font-weight: 400;
   text-decoration: none;
   transition: background var(--transition), color var(--transition);
@@ -209,11 +219,22 @@
   background: var(--bg-surface-alt);
   color: var(--text-on-sidebar);
 }
+.navItem { position: relative; }
 .navItemActive,
 .navItemActive:hover {
-  background: var(--accent-soft);
+  background: transparent;
   color: var(--accent);
   font-weight: 500;
+}
+.navItemActive::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
 }
 .navItemActive .contador { background: var(--accent); color: #111; }
 .navItemActive .quitarFavorito { color: var(--accent); }
@@ -309,7 +330,6 @@
 
 .footer {
   padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
 }
 
 .overlay {
