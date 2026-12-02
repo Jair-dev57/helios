@@ -665,7 +665,7 @@ export default function ExploradorArchivos({
     return (
       <div className={styles.columnas}>
         {columnas.map((col, i) => (
-          <div key={i} className={styles.columna}>
+          <div key={i} className={`${styles.columna} ${i === columnas.length - 1 ? styles.columnaAncha : ''}`}>
             {col.items.length + col.docs.length === 0 && <p className={styles.vacioColumna}>Vacía</p>}
             {col.items.map((c) => {
               const clave = claveCarpeta(c.id);
@@ -689,6 +689,9 @@ export default function ExploradorArchivos({
                   <IconoArchivo tipo={d.tipo} size={17} />
                   {nombreOInput(clave, d.nombre, styles.nombre)}
                   <Marcas item={d} favorito={favoritos.has(`d:${d.id}`)} etiquetasPorId={etiquetasPorId} />
+                  {/* En la última columna, que ocupa el ancho que sobra, se muestran los datos del archivo */}
+                  <span className={`${styles.datoColumna} ${styles.datoFecha}`} title={fechaCompleta(d.updated_at)}>{fechaRelativa(d.updated_at)}</span>
+                  <span className={`${styles.datoColumna} ${styles.datoTamano}`}>{formatoTamano(d.tamano)}</span>
                 </div>
               );
             })}
