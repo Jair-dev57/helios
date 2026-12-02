@@ -11,7 +11,7 @@ from src.core.security import jwt_auth
 
 # controllers
 from src.features.auth.controller import AuthController, UsuarioController
-from src.features.busqueda.controller import BusquedaController
+from src.features.busqueda.controller import AsistenteController, BusquedaController
 from src.features.calendario.controller import CalendarioController
 from src.features.carpetas.controller import CarpetaController
 from src.features.clientes.controller import ClienteController
@@ -59,6 +59,7 @@ app = Litestar(
         DashboardController,
         CalendarioController,
         BusquedaController,
+        AsistenteController,
         HistorialController,
         ComentarioController,
         NotificacionController,

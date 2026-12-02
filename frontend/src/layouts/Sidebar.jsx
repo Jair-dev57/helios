@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Layers, Users, Settings, LogOut, X, ChevronsLeft, ListChecks, CalendarDays,
-  Activity, House, FolderOpen, Clock, Share2, Trash2, Archive, Plus,
+  Activity, House, Sparkles, FolderOpen, Clock, Share2, Trash2, Archive, Plus,
 } from 'lucide-react';
 import { listarMisTareas, EVENTO_MIS_TAREAS } from '../api/tareas';
 import { listarEspacios, EVENTO_ESPACIOS } from '../api/espacios';
@@ -239,6 +239,11 @@ const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
           {verArchivos && (
             <NavLink to="/archivos" onClick={abrirMenuDe('archivos')} className={claseRiel(modulo === 'archivos')}>
               <FolderOpen size={20} strokeWidth={1.6} /> <span>Archivos</span>
+            </NavLink>
+          )}
+          {tieneSeccion('documentos') && (
+            <NavLink to="/asistente" onClick={onCerrar} className={({ isActive }) => claseRiel(isActive)}>
+              <Sparkles size={20} strokeWidth={1.6} /> <span>Asistente</span>
             </NavLink>
           )}
           {tieneSeccion('actividad') && (

@@ -1,0 +1,1 @@
+.panel { height: calc(100vh - 250px); min-height: 480px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-surface); overflow: hidden; }
