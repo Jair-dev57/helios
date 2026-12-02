@@ -5,6 +5,23 @@
   align-items: start;
 }
 
+/* Con panel lateral: el panel y el explorador son una sola superficie, sin tarjetas separadas ni espacio entre ellas */
+.layout:not(.layoutSinPanel) {
+  gap: 0;
+  align-items: stretch;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.layout:not(.layoutSinPanel) .sidebar {
+  position: static;
+  max-height: none;
+  border-radius: 0;
+  background: var(--bg-menu);
+  padding: 0.75rem 0.5rem;
+}
+.layout:not(.layoutSinPanel) [class*="_ventana_"] { border-radius: 0; }
+
 /* Con el visor abierto la lista se corre a la izquierda; el 2rem es el padding del area de contenido */
 .layoutConVisor {
   --visor-ancho: 600px;
