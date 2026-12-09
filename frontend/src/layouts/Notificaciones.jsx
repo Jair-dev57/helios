@@ -14,7 +14,7 @@ const INTERVALO = 60_000;
 
 /**
  * Alertas que no se leen: siguen mientras haya algo por resolver. Tareas tuyas vencidas (por proyecto)
- * y entregas de los proyectos de los que eres responsable, vencidas o en los proximos 7 dias.
+ * y entregas de los proyectos de los que eres responsable, vencidas o a DIAS_ALERTA_ENTREGA dias o menos.
  */
 async function calcularAlertas(usuarioId, verTareas, verProyectos) {
   const [tareas, proyectos] = await Promise.all([

@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { Check, FolderKanban } from 'lucide-react';
 import { listarMisTareas, marcarTareaTerminada, EVENTO_MIS_TAREAS } from '../../api/tareas';
 import PageContainer from '../../components/ui/PageContainer';
-import { diasHasta, vencimientoTarea } from '../../utils/formato';
+import { diasHasta, vencimientoTarea, DIAS_ALERTA_ENTREGA } from '../../utils/formato';
 import { useVistaGuardada } from '../../hooks/useVistaGuardada';
 import listado from '../../styles/listado.module.css';
 import styles from './MisTareas.module.css';
@@ -15,7 +15,7 @@ const PESTANAS = [
   ['pendientes', 'Pendientes', (t) => !t.terminada],
   ['vencidas', 'Vencidas', (t) => !t.terminada && dias(t) !== null && dias(t) < 0],
   ['hoy', 'Hoy', (t) => !t.terminada && dias(t) === 0],
-  ['semana', 'Esta semana', (t) => !t.terminada && dias(t) !== null && dias(t) >= 0 && dias(t) <= 7],
+  ['pronto', `Próximos ${DIAS_ALERTA_ENTREGA} días`, (t) => !t.terminada && dias(t) !== null && dias(t) >= 0 && dias(t) <= DIAS_ALERTA_ENTREGA],
   ['terminadas', 'Completadas', (t) => t.terminada],
 ];
 
@@ -109,7 +109,7 @@ export default function MisTareas() {
           })}
         </div>
         <div className={listado.espacio} />
-        <div className={listado.vista} role="group" aria-label="Agrupar">
+        <div className={listado.pestanas} role="group" aria-label="Agrupar">
           <button type="button" aria-pressed={agrupar === 'fecha'} onClick={() => setAgrupar('fecha')}>Por fecha</button>
           <button type="button" aria-pressed={agrupar === 'proyecto'} onClick={() => setAgrupar('proyecto')}>Por proyecto</button>
         </div>
