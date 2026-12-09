@@ -3,7 +3,7 @@ from typing import Literal
 
 from litestar import Controller, Request, get
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.core.permisos import id_usuario, requerir_seccion
+from src.core.permisos import es_admin, id_usuario, requerir_seccion
 from src.features.historial.schemas import EventoActividad, ResumenActividad
 from src.features.documentos.services import documentos_ocultos
 from src.features.espacios.services import proyectos_sin_acceso, requerir_acceso
@@ -22,8 +22,10 @@ class HistorialController(Controller):
         # Lo de la papelera si aparece en la actividad (p. ej. quien lo borro); solo se ocultan los restringidos
         await requerir_acceso(db_session, request, proyecto_id)
         ocultos = await documentos_ocultos(db_session, request, incluir_papelera=False)
+        # Fuera de un proyecto, solo el gerente ve lo de los demas
+        usuario_id = None if proyecto_id is not None or await es_admin(db_session, request) else id_usuario(request)
         return await obtener_historial_combinado(
-            db_session, proyecto_id, min(max(limite, 1), 100), ocultos,
+            db_session, proyecto_id, min(max(limite, 1), 100), ocultos, usuario_id=usuario_id,
             sin_acceso=await proyectos_sin_acceso(db_session, request),
         )
 
@@ -65,6 +67,8 @@ class HistorialController(Controller):
         solo_mias: bool = False,
         usuario_id: int | None = None,
         proyecto_id: int | None = None,
+        desde: datetime | None = None,
+        hasta: datetime | None = None,
     ) -> ResumenActividad:
         """Columna lateral de la pagina Actividad, con los mismos filtros que el listado. zona: p. ej. America/Bogota."""
         if not solo_mias:
@@ -73,5 +77,6 @@ class HistorialController(Controller):
         return await resumen_actividad(
             db_session, ocultos, zona=zona, tipo=tipo,
             usuario_id=id_usuario(request) if solo_mias else usuario_id, proyecto_id=proyecto_id, solo_mias=solo_mias,
+            desde=desde, hasta=hasta,
             sin_acceso=await proyectos_sin_acceso(db_session, request),
         )

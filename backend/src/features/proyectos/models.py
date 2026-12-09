@@ -20,14 +20,14 @@ class ProyectoModel(Base):
     fecha_vencimiento: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
-    # 'proyecto', o un espacio de archivos: 'personal' (de propietario_id) o 'equipo' (miembros o abierto a todos)
+    # 'proyecto' o 'personal' (Mis archivos de propietario_id); 'equipo' son espacios antiguos que ya no se muestran
     tipo: Mapped[str] = mapped_column(String(20), default="proyecto", server_default="proyecto", index=True)
     propietario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=True)
     color: Mapped[str | None] = mapped_column(String(7), nullable=True)
     abierto: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
-    # Quien ve un proyecto: 'todos', 'equipo' (miembros de su area), 'personas' (espacio_miembros) o 'solo' (quien lo creo)
+    # Sin uso: quien ve un proyecto lo dicen sus personas (espacio_miembros)
     acceso: Mapped[str] = mapped_column(String(20), default="todos", server_default="todos")
-    # Area (espacio de tipo 'equipo') a la que pertenece un proyecto
+    # Sin uso: equipo al que pertenecia el proyecto (se conserva el dato)
     area_id: Mapped[int | None] = mapped_column(ForeignKey("proyectos.id", ondelete="SET NULL"), nullable=True, index=True)
 
     cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id"), nullable=True)

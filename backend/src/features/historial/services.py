@@ -276,11 +276,14 @@ async def resumen_actividad(
     usuario_id: int | None = None,
     proyecto_id: int | None = None,
     solo_mias: bool = False,
+    desde: datetime | None = None,
+    hasta: datetime | None = None,
     sin_acceso: set[int] | None = None,
 ) -> ResumenActividad:
     """Los ultimos 7 dias por dia (en la zona horaria de quien consulta) y por accion, y en los ultimos 30 dias
     quienes y en que proyectos hubo mas movimiento. Cada lista ignora su propio filtro para servir de selector,
-    salvo solo_mias: entonces usuario_id es quien consulta y nada cuenta a los demas."""
+    salvo solo_mias: entonces usuario_id es quien consulta y nada cuenta a los demas.
+    Con el rango [desde, hasta), las personas y los proyectos se cuentan en el, no en los ultimos 30 dias."""
     from src.features.auth.models import UsuarioModel
     from src.features.proyectos.models import ProyectoModel
 
@@ -292,6 +295,7 @@ async def resumen_actividad(
     hace_7, hace_30 = hoy - timedelta(days=6), hoy - timedelta(days=29)
     h = HistorialCambioModel
     comunes = dict(tipo=tipo, documentos_ocultos=documentos_ocultos, sin_acceso=sin_acceso)
+    periodo = dict(desde=desde, hasta=hasta) if desde or hasta else dict(desde=hace_30)
 
     dia = func.date(func.timezone(zona, h.created_at))
     filas = await db.execute(
@@ -317,7 +321,7 @@ async def resumen_actividad(
         select(h.usuario_id, UsuarioModel.nombre, UsuarioModel.avatar_url, total)
         .join(UsuarioModel, h.usuario_id == UsuarioModel.id)
         .where(*_filtros(
-            desde=hace_30, usuario_id=usuario_id if solo_mias else None, proyecto_id=proyecto_id, **comunes
+            **periodo, usuario_id=usuario_id if solo_mias else None, proyecto_id=proyecto_id, **comunes
         ))
         .group_by(h.usuario_id, UsuarioModel.nombre, UsuarioModel.avatar_url)
         .order_by(total.desc())
@@ -329,7 +333,7 @@ async def resumen_actividad(
     filas = await db.execute(
         select(h.proyecto_id, ProyectoModel.nombre, total)
         .join(ProyectoModel, h.proyecto_id == ProyectoModel.id)
-        .where(ProyectoModel.tipo == "proyecto", *_filtros(desde=hace_30, usuario_id=usuario_id, **comunes))
+        .where(ProyectoModel.tipo == "proyecto", *_filtros(**periodo, usuario_id=usuario_id, **comunes))
         .group_by(h.proyecto_id, ProyectoModel.nombre)
         .order_by(total.desc())
         .limit(8)

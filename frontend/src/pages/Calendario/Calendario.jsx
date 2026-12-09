@@ -45,7 +45,7 @@ export default function Calendario() {
   const hoy = clave(new Date());
   const [mes, setMes] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [seleccionado, setSeleccionado] = useState(hoy);
-  const puedeVerEquipo = tieneSeccion('tareas');
+  const puedeVerEquipo = tieneSeccion('actividad');
   const [alcance, setAlcance] = useVistaGuardada('calendario.alcance', ['mias', 'equipo'], 'mias');
   const soloMias = alcance === 'mias' || !puedeVerEquipo;
   const [eventos, setEventos] = useState(null);

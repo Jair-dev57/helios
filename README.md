@@ -1,6 +1,6 @@
 # Helios
 
-Plataforma de gestión de proyectos y documentación nativa de la nube, desarrollada para Cimaverso. Permite administrar proyectos, tareas, archivos, clientes y equipos de trabajo desde un único sistema centralizado.
+Plataforma de gestión de proyectos y documentación nativa de la nube, desarrollada para Cimaverso. Permite administrar proyectos, tareas, archivos, clientes y personas desde un único sistema centralizado.
 
 ## Tecnologías
 
@@ -12,7 +12,7 @@ Plataforma de gestión de proyectos y documentación nativa de la nube, desarrol
 
 ## Funcionalidades principales
 
-- Autenticación y gestión de roles y permisos
+- Autenticación y dos roles: Gerente (acceso total) y Desarrollador
 - Gestión de proyectos (creación, edición, archivado)
 - Tablero de tareas por estado (Kanban)
 - Gestión documental: carpetas, subida de archivos, versionado e historial
@@ -20,7 +20,6 @@ Plataforma de gestión de proyectos y documentación nativa de la nube, desarrol
 - Calendario personal y de equipo
 - Búsqueda global y semántica
 - Registro de actividad y auditoría
-- Administración de equipos y permisos por módulo
 
 ## Estructura del repositorio
 ├── backend/ # API REST en Python (Litestar)

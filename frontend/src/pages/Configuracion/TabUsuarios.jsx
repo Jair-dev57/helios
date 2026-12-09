@@ -1,32 +1,37 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { Plus, Search, X, Power, PowerOff, ChevronRight, Check, ShieldCheck } from 'lucide-react';
+import { Plus, Search, X, Power, PowerOff, ChevronRight, ShieldCheck } from 'lucide-react';
 import {
   listarUsuarios,
   crearUsuario,
   actualizarUsuario,
 } from '../../api/usuarios';
-import { listarEspacios, obtenerAccesoBasico } from '../../api/espacios';
-import { SECCIONES, origenPermisos } from './secciones';
 import { mensajeError } from '../../api/client';
 import { useAuth } from '../../hooks/useAuth';
 import Avatar from '../../components/ui/Avatar';
 import shared from '../../styles/shared.module.css';
 import styles from './Configuracion.module.css';
 
+// es_administrador: true = Gerente, false = Desarrollador
 const FORM_VACIO = {
-  nombre: '', email: '', username: '', cargo: '', telefono: '', password: '', es_administrador: false, equipo_ids: [],
+  nombre: '', email: '', username: '', telefono: '', password: '', es_administrador: false,
 };
 
-// filtro: 'todos', 'admin', 'sin' (sin equipo), 'inactivos' o el id de un equipo
-const sinEquipo = (u) => !u.es_administrador && !u.equipo_ids?.length;
-const cumpleFiltro = (usuario, filtro) => {
-  if (filtro === 'todos') return true;
-  if (filtro === 'admin') return usuario.es_administrador;
-  if (filtro === 'sin') return usuario.activo && sinEquipo(usuario);
-  if (filtro === 'inactivos') return !usuario.activo;
-  return usuario.equipo_ids?.includes(filtro);
-};
+const ROLES = [
+  { gerente: true, nombre: 'Gerente', detalle: 'Acceso a todo' },
+  { gerente: false, nombre: 'Desarrollador', detalle: 'Proyectos, clientes y archivos, sin administrar' },
+];
+
+const FILTROS = [
+  { id: 'todos', label: 'Todas', cumple: () => true },
+  { id: 'gerentes', label: 'Gerentes', color: 'var(--accent)', cumple: (u) => u.es_administrador },
+  { id: 'desarrolladores', label: 'Desarrolladores', color: 'var(--info)', cumple: (u) => !u.es_administrador },
+  { id: 'inactivos', label: 'Desactivadas', color: 'var(--text-muted)', cumple: (u) => !u.activo },
+];
+
+const etiquetaRol = (u) => (u.es_administrador
+  ? <span className={styles.etiquetaGerente}><ShieldCheck size={13} />Gerente</span>
+  : <span className={styles.etiquetaDesarrollador}>Desarrollador</span>);
 
 // "Hace 5 min", "Hoy, 9:12", "Ayer, 17:40", "2 sep"
 const formatearAcceso = (iso) => {
@@ -53,8 +58,6 @@ const formatearFecha = (iso) =>
 const TabUsuarios = () => {
   const { user: usuarioActual } = useAuth();
   const [usuarios, setUsuarios] = useState([]);
-  const [equipos, setEquipos] = useState([]);
-  const [basico, setBasico] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -68,14 +71,7 @@ const TabUsuarios = () => {
 
   const cargarDatos = async () => {
     try {
-      const [usuariosData, espacios, basicoData] = await Promise.all([
-        listarUsuarios(),
-        listarEspacios().catch(() => ({ equipo: [] })),
-        obtenerAccesoBasico().catch(() => []),
-      ]);
-      setUsuarios(usuariosData);
-      setEquipos(espacios.equipo);
-      setBasico(basicoData);
+      setUsuarios(await listarUsuarios());
       setError(null);
     } catch {
       setError('No se pudieron cargar los usuarios');
@@ -96,8 +92,8 @@ const TabUsuarios = () => {
   }, [panel]);
 
   const abrirNuevo = () => {
-    // Desde el filtro de un equipo, la persona nueva entra a ese equipo
-    setForm({ ...FORM_VACIO, equipo_ids: typeof filtro === 'number' ? [filtro] : [] });
+    // Desde el filtro de gerentes, la persona nueva entra con ese rol
+    setForm({ ...FORM_VACIO, es_administrador: filtro === 'gerentes' });
     setPanel('nuevo');
   };
 
@@ -106,19 +102,12 @@ const TabUsuarios = () => {
       nombre: usuario.nombre || '',
       email: usuario.email || '',
       username: usuario.username || '',
-      cargo: usuario.cargo || '',
       telefono: usuario.telefono || '',
       password: '',
       es_administrador: usuario.es_administrador,
-      equipo_ids: usuario.equipo_ids || [],
     });
     setPanel(usuario);
   };
-
-  const alternarEquipo = (id) => setForm((actual) => ({
-    ...actual,
-    equipo_ids: actual.equipo_ids.includes(id) ? actual.equipo_ids.filter((x) => x !== id) : [...actual.equipo_ids, id],
-  }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -128,7 +117,7 @@ const TabUsuarios = () => {
         await crearUsuario(form);
         toast.success('Persona creada');
       } else {
-        // La contraseña solo se envia si el administrador escribio una nueva
+        // La contraseña solo se envia si el gerente escribio una nueva
         const { password, ...datosActualizar } = form;
         await actualizarUsuario(panel.id, password ? { ...datosActualizar, password } : datosActualizar);
         toast.success('Cambios guardados');
@@ -154,38 +143,19 @@ const TabUsuarios = () => {
   };
 
   const texto = busqueda.trim().toLowerCase();
+  const { cumple } = FILTROS.find((x) => x.id === filtro);
   const visibles = usuarios.filter(
     (u) =>
-      cumpleFiltro(u, filtro) &&
-      [u.nombre, u.email, u.username, u.cargo].some((v) => v?.toLowerCase().includes(texto))
+      cumple(u) &&
+      [u.nombre, u.email, u.username].some((v) => v?.toLowerCase().includes(texto))
   );
 
   const editando = panel && panel !== 'nuevo' ? panel : null;
   const esYo = editando?.id === usuarioActual?.id;
-  const equipoDe = (id) => equipos.find((e) => e.id === id);
-  const chipsEquipos = (u) => {
-    if (u.es_administrador) {
-      return <span className={styles.etiquetaAdmin}><ShieldCheck size={13} />Administrador</span>;
-    }
-    if (!u.equipo_ids?.length) return <span className={styles.etiquetaSinEquipo}>Sin equipo</span>;
-    return u.equipo_ids.map(equipoDe).filter(Boolean).map((e) => (
-      <span key={e.id} className={styles.etiquetaEquipo} style={{ '--c': e.color || 'var(--accent)' }}><i />{e.nombre}</span>
-    ));
-  };
-  const chipsFiltro = [
-    { id: 'todos', label: 'Todas' },
-    { id: 'admin', label: 'Administradores', color: 'var(--accent)' },
-    ...equipos.map((e) => ({ id: e.id, label: e.nombre, color: e.color || 'var(--accent)' })),
-    { id: 'sin', label: 'Sin equipo', color: 'var(--warning)' },
-    { id: 'inactivos', label: 'Desactivadas', color: 'var(--text-muted)' },
-  ].filter((f) => typeof f.id !== 'number' || usuarios.some((u) => cumpleFiltro(u, f.id)));
-  // Lo que puede usar la persona del panel (con lo que esta marcando, sin guardar)
-  const origen = panel ? origenPermisos(form, equipos, basico) : {};
-
   return (
     <div>
       <div className={styles.resumen}>
-        {chipsFiltro.map((f) => (
+        {FILTROS.map((f) => (
           <button
             key={f.id}
             className={filtro === f.id ? styles.chipActivo : styles.chip}
@@ -193,7 +163,7 @@ const TabUsuarios = () => {
           >
             {f.color && <span className={styles.chipPunto} style={{ background: f.color }} />}
             {f.label}
-            <strong>{usuarios.filter((u) => cumpleFiltro(u, f.id)).length}</strong>
+            <strong>{usuarios.filter(f.cumple).length}</strong>
           </button>
         ))}
       </div>
@@ -227,7 +197,7 @@ const TabUsuarios = () => {
               <tr>
                 <th>Persona</th>
                 <th>Correo</th>
-                <th>Equipos</th>
+                <th>Rol</th>
                 <th>Estado</th>
                 <th>Último acceso</th>
                 <th></th>
@@ -249,15 +219,14 @@ const TabUsuarios = () => {
                           {usuario.id === usuarioActual?.id && <span className={styles.etiquetaTu}>Tú</span>}
                         </span>
                         <span className={styles.usuarioCargo}>
-                          {[usuario.username && `@${usuario.username}`, usuario.cargo].filter(Boolean).join(' · ') ||
-                            'Sin usuario ni cargo'}
+                          {usuario.username ? `@${usuario.username}` : 'Sin nombre de usuario'}
                         </span>
                       </div>
                     </div>
                   </td>
                   <td>{usuario.email}</td>
                   <td>
-                    <div className={styles.etiquetas}>{chipsEquipos(usuario)}</div>
+                    <div className={styles.etiquetas}>{etiquetaRol(usuario)}</div>
                   </td>
                   <td>
                     <span className={`${shared.badge} ${usuario.activo ? shared['badge-success'] : shared['badge-neutral']}`}>
@@ -297,7 +266,7 @@ const TabUsuarios = () => {
                     <h2>{editando.nombre}</h2>
                     <span className={styles.usuarioCargo}>{editando.email}</span>
                     <div className={styles.panelEtiquetas}>
-                      {chipsEquipos(editando)}
+                      {etiquetaRol(editando)}
                       <span className={`${shared.badge} ${editando.activo ? shared['badge-success'] : shared['badge-neutral']}`}>
                         {editando.activo ? 'Activo' : 'Desactivado'}
                       </span>
@@ -341,15 +310,6 @@ const TabUsuarios = () => {
                       />
                     </div>
                     <div className={shared.field}>
-                      <label>Cargo</label>
-                      <input
-                        type="text"
-                        value={form.cargo}
-                        onChange={(e) => setForm({ ...form, cargo: e.target.value })}
-                        placeholder="ej. Diseñadora"
-                      />
-                    </div>
-                    <div className={shared.field}>
                       <label>Correo electrónico</label>
                       <input
                         type="email"
@@ -371,77 +331,27 @@ const TabUsuarios = () => {
                 </section>
 
                 <section>
-                  <h3 className={styles.panelSeccion}>Permisos</h3>
-                  <label className={styles.interruptorFila}>
-                    <span>
-                      Administrador
-                      <small>Acceso total a todo, sin importar sus equipos</small>
-                    </span>
-                    <span className={styles.interruptor}>
-                      <input
-                        type="checkbox"
-                        checked={form.es_administrador}
-                        onChange={(e) => setForm({ ...form, es_administrador: e.target.checked })}
+                  <h3 className={styles.panelSeccion}>Rol</h3>
+                  <div className={styles.opcionesRol} role="radiogroup" aria-label="Rol">
+                    {ROLES.map((rol) => (
+                      <button
+                        key={rol.nombre}
+                        type="button"
+                        role="radio"
+                        aria-checked={form.es_administrador === rol.gerente}
+                        className={styles.opcionRol}
+                        onClick={() => setForm({ ...form, es_administrador: rol.gerente })}
                         disabled={esYo}
-                        aria-label="Administrador"
-                      />
-                      <span />
-                    </span>
-                  </label>
-                  {esYo && <p className={styles.ayuda}>No puedes quitarte el acceso de administrador.</p>}
-
-                  <div className={styles.opcionesEquipo} role="group" aria-label="Equipos">
-                    {equipos.map((e) => {
-                      const marcado = form.equipo_ids.includes(e.id);
-                      return (
-                        <button
-                          key={e.id}
-                          type="button"
-                          role="checkbox"
-                          aria-checked={marcado}
-                          className={styles.opcionEquipo}
-                          onClick={() => alternarEquipo(e.id)}
-                          disabled={form.es_administrador}
-                        >
-                          <span className={styles.casilla}>{marcado && <Check size={12} strokeWidth={3} />}</span>
-                          <span className={styles.puntoEquipo} style={{ background: e.color || 'var(--accent)' }} />
-                          <span className={styles.nombreEquipo}>{e.nombre}</span>
-                          <span className={styles.usuarioCargo}>
-                            {e.secciones.filter((x) => !basico.includes(x)).length
-                              ? `+${e.secciones.filter((x) => !basico.includes(x)).length} secciones`
-                              : 'solo archivos'}
-                          </span>
-                        </button>
-                      );
-                    })}
-                    {equipos.length === 0 && <p className={styles.ayuda}>Aún no hay equipos. Créalos en la pestaña Equipos.</p>}
+                      >
+                        <span className={styles.circulo} />
+                        <span className={styles.textoRol}>
+                          {rol.nombre}
+                          <small>{rol.detalle}</small>
+                        </span>
+                      </button>
+                    ))}
                   </div>
-                  {!form.es_administrador && !form.equipo_ids.length && (
-                    <p className={styles.ayuda}>Sin equipo: solo tendrá el Acceso básico.</p>
-                  )}
-                </section>
-
-                <section>
-                  <h3 className={styles.panelSeccion}>
-                    Qué puede usar
-                    <span className={styles.usuarioCargo}>{Object.keys(origen).length} de {SECCIONES.length}</span>
-                  </h3>
-                  <ul className={styles.listaPermisos}>
-                    {SECCIONES.map(({ seccion, label }) => {
-                      const de = origen[seccion];
-                      return (
-                        <li key={seccion} className={de ? undefined : styles.permisoNo}>
-                          {de ? <Check size={14} className={styles.permisoSi} /> : <X size={14} />}
-                          <span className={styles.nombreEquipo}>{label}</span>
-                          {de?.map((d) => (d === 'admin'
-                            ? <span key={d} className={styles.etiquetaAdmin}>Admin</span>
-                            : d === 'basico'
-                              ? <span key={d} className={styles.etiquetaSinEquipo}>Básico</span>
-                              : <span key={d} className={styles.etiquetaEquipo} style={{ '--c': equipoDe(d)?.color || 'var(--accent)' }}><i />{equipoDe(d)?.nombre}</span>))}
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  {esYo && <p className={styles.ayuda}>No puedes cambiar tu propio rol.</p>}
                 </section>
 
                 <section>

@@ -43,7 +43,7 @@ export const obtenerFavoritosGlobal = async () => {
   return response.data;
 };
 
-// Favoritos del modulo Archivos: solo lo que vive en Mis archivos y en los equipos.
+// Favoritos del modulo Archivos: solo lo que vive en Mis archivos.
 // Lo de un proyecto se queda en Proyectos (no se mezcla)
 export const obtenerFavoritosArchivos = async () =>
   (await obtenerFavoritosGlobal()).filter((o) => o.proyecto_tipo !== 'proyecto');

@@ -18,11 +18,11 @@ const OPCIONES = [
     restringido: true,
     Icono: Lock,
     titulo: 'Restringido',
-    texto: 'Solo lo ven los administradores y las personas que elijas.',
+    texto: 'Solo lo ven los gerentes y las personas que elijas.',
   },
 ];
 
-/** Solo para administradores: restringe un documento y elige con quién compartirlo. */
+/** Solo para gerentes: restringe un documento y elige con quién compartirlo. */
 export default function ModalAccesoDocumento({ documento, onClose, onGuardado }) {
   const [restringido, setRestringido] = useState(documento.restringido);
   const [elegidos, setElegidos] = useState(new Set());
@@ -51,7 +51,7 @@ export default function ModalAccesoDocumento({ documento, onClose, onGuardado })
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Los administradores primero: siempre tienen acceso y no se pueden quitar
+  // Los gerentes primero: siempre tienen acceso y no se pueden quitar
   const lista = useMemo(() => (usuarios || [])
     .map((u) => ({ ...u, esAdmin: u.es_administrador }))
     .sort((a, b) => (b.esAdmin - a.esAdmin) || a.nombre.localeCompare(b.nombre)), [usuarios]);
@@ -114,7 +114,7 @@ export default function ModalAccesoDocumento({ documento, onClose, onGuardado })
               <div className={styles.personas}>
                 <div className={styles.personasCabecera}>
                   <span>Personas con acceso</span>
-                  <small>{nCompartidos ? `${nCompartidos} elegida${nCompartidos === 1 ? '' : 's'}` : 'Solo administradores'}</small>
+                  <small>{nCompartidos ? `${nCompartidos} elegida${nCompartidos === 1 ? '' : 's'}` : 'Solo gerentes'}</small>
                 </div>
                 <ul className={styles.lista}>
                   {lista.map((u) => (
@@ -127,7 +127,7 @@ export default function ModalAccesoDocumento({ documento, onClose, onGuardado })
                           onChange={() => alternar(u.id)}
                         />
                         <span className={styles.nombre}>{u.nombre}</span>
-                        <span className={styles.cargo}>{u.esAdmin ? 'Administrador · siempre' : u.cargo || ''}</span>
+                        <span className={styles.cargo}>{u.esAdmin ? 'Gerente · siempre' : 'Desarrollador'}</span>
                       </label>
                     </li>
                   ))}

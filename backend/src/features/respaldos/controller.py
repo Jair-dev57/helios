@@ -23,7 +23,7 @@ def _estado() -> EstadoRespaldos:
 
 
 class RespaldoController(Controller):
-    """Copias de seguridad: solo administradores."""
+    """Copias de seguridad: solo gerentes."""
 
     path = "/respaldos"
     tags = ["Respaldos"]  # noqa: RUF012

@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.permisos import es_admin, requerir_seccion, id_usuario
 from src.features.documentos.services import documentos_ocultos
-from src.features.espacios.services import proyectos_sin_acceso, puede_ver, requerir_acceso
+from src.features.espacios.services import es_asignado, proyectos_sin_acceso, requerir_acceso
 from src.features.tareas.models import TareaModel
 from src.features.tareas.schemas import (
     TareaCrear,
@@ -76,17 +76,9 @@ async def _columna_visible(db: AsyncSession, request: Request, columna_id: int):
 
 
 async def _validar_asignado(db: AsyncSession, proyecto_id: int, usuario_id: int | None) -> None:
-    """Solo se asigna a quien puede ver el proyecto; en uno de «solo yo», solo a quien lo creo."""
-    from src.features.proyectos.services import obtener_proyecto
-
-    if usuario_id is None or await puede_ver(db, proyecto_id, usuario_id):
-        return
-    proyecto = await obtener_proyecto(db, proyecto_id)
-    if proyecto and proyecto.acceso == "solo":
-        raise ValidationException(
-            detail="Este proyecto es solo de quien lo creó: cambia quién puede verlo para asignar a otras personas"
-        )
-    raise ValidationException(detail="Esa persona no puede ver el proyecto: compártelo con ella para asignarle tareas")
+    """Solo se asigna a las personas del proyecto."""
+    if usuario_id is not None and not await es_asignado(db, proyecto_id, usuario_id):
+        raise ValidationException(detail="Esa persona no está en el proyecto: agrégala para asignarle tareas")
 
 
 class TareaController(Controller):
@@ -115,7 +107,7 @@ class TareaController(Controller):
 
     @put("/{tarea_id:int}/terminada")
     async def terminada(self, request: Request, db_session: AsyncSession, tarea_id: int, data: TareaTerminada) -> TareaRespuesta:
-        """Marcar o desmarcar desde «Mis tareas»: solo quien la tiene asignada (o un administrador)."""
+        """Marcar o desmarcar desde «Mis tareas»: solo quien la tiene asignada (o un gerente)."""
         await requerir_seccion(db_session, request, "mis_tareas")
         tarea = await _tarea_visible(db_session, request, tarea_id)
         if tarea.usuario_asignado_id != id_usuario(request) and not await es_admin(db_session, request):

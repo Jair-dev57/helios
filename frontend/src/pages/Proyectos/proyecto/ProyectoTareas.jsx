@@ -281,7 +281,7 @@ function TarjetaTarea({ tarea, usuario, onClick }) {
 
 export default function ProyectoTareas() {
   const { proyecto, editarProyecto } = useOutletContext();
-  const { user } = useAuth();
+  const { user, esAdministrador } = useAuth();
   const [columnas, setColumnas] = useState([]);
   const [tareas, setTareas] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
@@ -330,8 +330,8 @@ export default function ProyectoTareas() {
     } finally {
       setLoading(false);
     }
-  // proyecto.acceso: si cambia quien lo ve, cambian las personas asignables
-  }, [proyecto.id, proyecto.acceso, proyecto.miembro_ids?.length, proyecto.area_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Si cambian las personas del proyecto, cambian las asignables
+  }, [proyecto.id, proyecto.miembro_ids?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     cargar();
@@ -445,7 +445,7 @@ export default function ProyectoTareas() {
       descripcion: '',
       prioridad: 'media',
       fecha_vencimiento: '',
-      usuario_asignado_id: proyecto.acceso === 'solo' ? proyecto.usuario_id : '',
+      usuario_asignado_id: '',
       columna_id: columnaId ?? columnas[0]?.id ?? '',
     });
     setDocumentosTarea([]);
@@ -683,9 +683,8 @@ export default function ProyectoTareas() {
       </DndContext>
 
       {modalAbierto && (() => {
-        const solo = proyecto.acceso === 'solo';
         const asignado = usuarios.find((u) => u.id === Number(form.usuario_asignado_id));
-        // La persona asignada antes de restringir el proyecto se sigue mostrando, pero no se puede elegir de nuevo
+        // La persona asignada que ya salio del proyecto se sigue mostrando, pero no se puede elegir de nuevo
         const opciones = asignado && !asignables.some((u) => u.id === asignado.id) ? [...asignables, asignado] : asignables;
         const columna = columnas.find((c) => c.id === Number(form.columna_id));
         return (
@@ -747,8 +746,7 @@ export default function ProyectoTareas() {
                     </select>
                   </label>
                   <label
-                    className={`${f.propiedad} ${asignado ? '' : f.propiedadVacia} ${solo ? f.propiedadBloqueada : ''}`}
-                    title={solo ? 'El proyecto es solo de quien lo creó' : undefined}
+                    className={`${f.propiedad} ${asignado ? '' : f.propiedadVacia}`}
                   >
                     {asignado ? <Avatar usuario={asignado} size={20} /> : <UserRound size={15} />}
                     {asignado ? (asignado.id === user?.id ? 'Tú' : asignado.nombre) : 'Sin asignar'}
@@ -756,7 +754,6 @@ export default function ProyectoTareas() {
                       value={form.usuario_asignado_id}
                       onChange={(e) => setForm({ ...form, usuario_asignado_id: e.target.value })}
                       aria-label="Asignado a"
-                      disabled={solo}
                     >
                       <option value="">Sin asignar</option>
                       {opciones.map((u) => (
@@ -781,18 +778,22 @@ export default function ProyectoTareas() {
                   </label>
                 </div>
 
-                {solo ? (
+                {asignables.length === 0 ? (
                   <div className={f.aviso}>
                     <AlertTriangle size={16} />
                     <span>
-                      «{proyecto.nombre}» es solo de quien lo creó, así que la tarea queda para esa persona. Para asignar a
-                      otras personas,{' '}
-                      <button type="button" onClick={() => { cerrarModal(); editarProyecto?.(); }}>cambia quién puede verlo</button>.
+                      «{proyecto.nombre}» aún no tiene personas.{' '}
+                      {esAdministrador ? (
+                        <>
+                          Para asignar tareas,{' '}
+                          <button type="button" onClick={() => { cerrarModal(); editarProyecto?.(); }}>agrégalas al proyecto</button>.
+                        </>
+                      ) : 'Pide a un gerente que las agregue.'}
                     </span>
                   </div>
                 ) : (
                   <p className={f.nota}>
-                    Se puede asignar a {asignables.length === 1 ? 'una persona' : `${asignables.length} personas`} con acceso al proyecto.
+                    Se puede asignar a {asignables.length === 1 ? 'la persona' : `las ${asignables.length} personas`} del proyecto.
                   </p>
                 )}
 

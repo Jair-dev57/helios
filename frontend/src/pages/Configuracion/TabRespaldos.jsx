@@ -8,7 +8,7 @@ import styles from './TabRespaldos.module.css';
 
 const tipoDe = (nombre) => (nombre.endsWith('.dump') ? 'Base de datos' : 'Archivos subidos');
 
-// Copias de seguridad automáticas: estado, copia manual y descarga (solo administradores)
+// Copias de seguridad automáticas: estado, copia manual y descarga (solo gerentes)
 export default function TabRespaldos() {
   const [estado, setEstado] = useState(null);
   const [creando, setCreando] = useState(false);

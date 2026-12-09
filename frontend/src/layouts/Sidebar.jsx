@@ -1,27 +1,21 @@
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Layers, Users, Settings, LogOut, X, ChevronsLeft, ListChecks, CalendarDays,
-  Activity, House, FolderOpen, Clock, Share2, Trash2, Archive, Plus,
+  Activity, House, FolderOpen, Clock, Share2, Trash2, Archive,
 } from 'lucide-react';
 import { listarMisTareas, EVENTO_MIS_TAREAS } from '../api/tareas';
-import { listarEspacios, EVENTO_ESPACIOS } from '../api/espacios';
 import { useAuth } from '../hooks/useAuth';
 import MarcaEmpresa from '../components/ui/MarcaEmpresa';
 import FavoritosLateral from './FavoritosLateral';
-import ModalEspacio from '../components/espacios/ModalEspacio';
 import styles from './Sidebar.module.css';
 
 const ARCHIVOS = ['archivos', 'documentos'];
-// Areas que se listan en el menu antes de «Ver más»
-const MAX_LISTA = 5;
-
 // Menu de cada modulo; cada opcion aparece solo si el rol tiene su seccion (o todas, si es una lista)
 const MODULOS = {
   proyectos: {
     titulo: 'Proyectos',
-    // Como la barra lateral de un explorador: lugares, Favoritos fijados, Clientes y Equipos
+    // Como la barra lateral de un explorador: lugares, Favoritos fijados y Clientes
     grupos: [
       {
         items: [
@@ -35,8 +29,6 @@ const MODULOS = {
         titulo: 'Clientes',
         items: [{ to: '/proyectos/clientes', label: 'Todos los clientes', Icon: Users, seccion: 'clientes' }],
       },
-      // Las mismas areas de Archivos: cada una filtra Mis proyectos (?area=ID)
-      { titulo: 'Equipos', espacios: true, items: [] },
     ],
     pie: [{ to: '/proyectos/archivados', label: 'Archivados', Icon: Archive, seccion: 'proyectos' }],
   },
@@ -51,8 +43,6 @@ const MODULOS = {
         ],
       },
       { titulo: 'Favoritos', favoritos: 'archivos', items: [] },
-      // Las areas (espacios de equipo) se agregan al cargar (ver espaciosEquipo)
-      { titulo: 'Equipos', espacios: true, items: [] },
     ],
     pie: [{ to: '/archivos/papelera', label: 'Papelera', Icon: Trash2, seccion: ARCHIVOS }],
   },
@@ -83,30 +73,13 @@ function usePendientes(activo) {
   return pendientes;
 }
 
-// Espacios de equipo para el menu de Archivos: se recargan cuando se crea, edita o elimina uno
-function useEspaciosEquipo(activo) {
-  const [espacios, setEspacios] = useState([]);
-  useEffect(() => {
-    if (!activo) return undefined;
-    let cancelado = false;
-    const cargar = () => listarEspacios()
-      .then((e) => { if (!cancelado) setEspacios(e.equipo); })
-      .catch(() => {});
-    cargar();
-    window.addEventListener(EVENTO_ESPACIOS, cargar);
-    return () => { cancelado = true; window.removeEventListener(EVENTO_ESPACIOS, cargar); };
-  }, [activo]);
-  return espacios;
-}
-
 /**
  * Riel con los modulos (Inicio, Mis tareas, Proyectos, Calendario, Archivos, Actividad) y, al lado, el menu
  * del modulo actual (solo Proyectos y Archivos tienen menu).
  * Colapsar (Ctrl+B) oculta el menu del modulo; el riel siempre queda.
  */
 const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
-  const { tieneSeccion, logout, esAdministrador } = useAuth();
-  const [creandoEquipo, setCreandoEquipo] = useState(false);
+  const { tieneSeccion, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -119,39 +92,15 @@ const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
   const permitido = (item) => [].concat(item.seccion || [])[item.alguna ? 'some' : 'every'](tieneSeccion);
   const verArchivos = ARCHIVOS.every(tieneSeccion);
   const contadores = { misTareas: usePendientes(tieneSeccion('mis_tareas')) };
-  const espaciosEquipo = useEspaciosEquipo(verArchivos);
 
   const modulo = moduloDe(pathname);
   // El modulo Proyectos abre en Todos los proyectos, o en su primera opcion permitida
   const itemsProyectos = MODULOS.proyectos.grupos.flatMap((g) => g.items).filter(permitido);
   const inicioProyectos = (itemsProyectos.find((i) => i.inicio) || itemsProyectos[0])?.to;
 
-  // Hasta MAX_LISTA areas (la abierta siempre se ve) y «Ver más» si quedan otros
-  const recortar = (items, rutaTodos) => {
-    let visibles = items.slice(0, MAX_LISTA);
-    const abierto = items.find((i) => i.to === pathname);
-    if (abierto && !visibles.includes(abierto)) visibles = [...visibles.slice(0, MAX_LISTA - 1), abierto];
-    if (items.length > visibles.length) visibles.push({ to: rutaTodos, end: true, label: 'Ver más', verMas: true });
-    return visibles;
-  };
-
   const grupos = modulo
     ? MODULOS[modulo].grupos
-      .map((g) => {
-        if (g.favoritos) return g;
-        if (!g.espacios) return { ...g, items: g.items.filter(permitido) };
-        if (!verArchivos) return { ...g, items: [] };
-        // Al final de la lista, «Nuevo equipo» para los administradores (los unicos que pueden crearlos)
-        const crear = esAdministrador ? [{ to: 'nuevo-equipo', nuevoEquipo: true }] : [];
-        if (modulo === 'proyectos') {
-          const items = espaciosEquipo.map((e) => ({ to: `/proyectos/equipo/${e.id}`, label: e.nombre, color: e.color }));
-          return { ...g, items: [...items, ...crear] };
-        }
-        const items = espaciosEquipo.map((e) => ({ to: `/archivos/equipo/${e.id}`, label: e.nombre, color: e.color }));
-        // Sin equipos queda el enlace a la lista
-        if (!items.length) return { ...g, items: [{ to: '/archivos/equipo', end: true, label: 'Ver equipos', verMas: true }, ...crear] };
-        return { ...g, items: [...recortar(items, '/archivos/equipo'), ...crear] };
-      })
+      .map((g) => (g.favoritos ? g : { ...g, items: g.items.filter(permitido) }))
       .filter((g) => g.items.length || (g.favoritos && tieneSeccion(g.favoritos === 'proyectos' ? 'proyectos' : 'documentos')))
     : [];
   const pie = modulo ? (MODULOS[modulo].pie || []).filter(permitido) : [];
@@ -164,34 +113,17 @@ const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
   };
   const claseItem = ({ isActive }) => `${styles.navItem} ${isActive ? styles.navItemActive : ''}`;
 
-  // activoEnProyectos: Mis proyectos, tambien dentro de un proyecto (no en la pagina de un equipo)
-  // color: el de un equipo, que se muestra como un punto en lugar del icono
-  const itemMenu = ({ to, label, end, Icon, color, contador, verMas, nuevoEquipo, activoEnProyectos }) => {
-    if (nuevoEquipo) {
-      return (
-        <button key={to} type="button" className={`${styles.navItem} ${styles.nuevoEquipo}`} onClick={() => setCreandoEquipo(true)}>
-          <Plus size={16} strokeWidth={1.4} className={styles.navIcon} />
-          <span className={styles.texto}>Nuevo equipo</span>
-        </button>
-      );
-    }
-    if (verMas) {
-      return (
-        <NavLink key={to} to={to} end={end} onClick={onCerrar} className={({ isActive }) => `${styles.verMas} ${isActive ? styles.verMasActivo : ''}`}>
-          {label}
-        </NavLink>
-      );
-    }
+  // activoEnProyectos: Mis proyectos, tambien dentro de un proyecto
+  const itemMenu = ({ to, label, end, Icon, contador, activoEnProyectos }) => {
     const n = contador ? contadores[contador] : 0;
     const contenido = (
       <>
         {Icon && <Icon size={16} strokeWidth={1.4} className={styles.navIcon} />}
-        {color !== undefined && <span className={styles.puntoEquipo} style={{ background: color || 'var(--accent)' }} aria-hidden="true" />}
         <span className={styles.texto}>{label}</span>
         {n > 0 && <span className={styles.contador}>{n}</span>}
       </>
     );
-    const clase = (isActive) => `${claseItem({ isActive })} ${Icon || color !== undefined ? '' : styles.sinIcono}`;
+    const clase = (isActive) => `${claseItem({ isActive })} ${Icon ? '' : styles.sinIcono}`;
     if (activoEnProyectos) {
       const propio = /^\/proyectos(\/\d+(\/.*)?)?$/.test(pathname);
       return (
@@ -241,11 +173,9 @@ const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
               <FolderOpen size={18} strokeWidth={1.4} /> <span>Archivos</span>
             </NavLink>
           )}
-          {tieneSeccion('actividad') && (
-            <NavLink to="/actividad" onClick={onCerrar} className={({ isActive }) => claseRiel(isActive)}>
-              <Activity size={18} strokeWidth={1.4} /> <span>Actividad</span>
-            </NavLink>
-          )}
+          <NavLink to="/actividad" onClick={onCerrar} className={({ isActive }) => claseRiel(isActive)}>
+            <Activity size={18} strokeWidth={1.4} /> <span>Actividad</span>
+          </NavLink>
 
           <div className={styles.rielPie}>
             {/* Todos entran a Configuracion (Mi perfil); Empresa y Usuarios dependen de la seccion */}
@@ -290,19 +220,6 @@ const Sidebar = ({ abierto, onCerrar, colapsado = false, onColapsar }) => {
             </div>
             {pie.length > 0 && <div className={styles.footer}>{pie.map(itemMenu)}</div>}
           </nav>
-        )}
-        {/* En un portal: en celular el menu usa transform y encerraria al modal */}
-        {creandoEquipo && createPortal(
-          <ModalEspacio
-            onClose={() => setCreandoEquipo(false)}
-            onGuardado={(equipo) => {
-              // El menu se recarga solo (crearEspacio avisa); se abre el equipo nuevo en el modulo actual
-              setCreandoEquipo(false);
-              onCerrar?.();
-              navigate(`/${modulo === 'archivos' ? 'archivos' : 'proyectos'}/equipo/${equipo.id}`);
-            }}
-          />,
-          document.body,
         )}
       </aside>
     </>

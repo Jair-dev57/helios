@@ -35,7 +35,6 @@ import PanelSubida from './PanelSubida';
 import { useSubidaLocal } from '../../hooks/useSubidaLocal';
 import { useAuth } from '../../hooks/useAuth';
 import IconoCarpeta from '../../components/ui/IconoCarpeta';
-import CarpetaProyectos from './CarpetaProyectos';
 import Solicitudes from '../../components/compartir/Solicitudes';
 import { leerEntradas, leerSelector } from '../../utils/subidaLocal';
 import { agruparPor } from '../../utils/arbol';
@@ -138,13 +137,10 @@ function NodoCarpeta({ carpeta, arbol, carpetaActivaId, expandidas, docActivoId,
 }
 
 export default function Documentos() {
-  // enArchivos: dentro del modulo Archivos (Mis archivos y equipos). Su menu ya tiene Recientes, Favoritos,
+  // enArchivos: dentro del modulo Archivos (Mis archivos). Su menu ya tiene Recientes, Favoritos,
   // Compartidos y Papelera, asi que no hay panel lateral: se navega desde la raiz con la ruta del explorador
-  // Un equipo si lleva el panel: sus Recientes, Favoritos y Papelera son solo los del equipo.
-  // proyectosEquipo: sus proyectos, que el panel muestra como la carpeta «Proyectos» (acceso directo)
-  const { proyecto, enArchivos = false, proyectosEquipo = null } = useOutletContext();
-  const conPanel = !enArchivos || proyecto.tipo === 'equipo';
-  const [viendoProyectos, setViendoProyectos] = useState(false);
+  const { proyecto, enArchivos = false } = useOutletContext();
+  const conPanel = !enArchivos;
   const { esAdministrador, user } = useAuth();
   const [carpetas, setCarpetas] = useState([]);
   const [documentos, setDocumentos] = useState([]);
@@ -180,7 +176,7 @@ export default function Documentos() {
   const [parametros, setParametros] = useSearchParams();
   // Documento o carpeta cuyos enlaces publicos se gestionan: { tipo, id, nombre }
   const [compartiendo, setCompartiendo] = useState(null);
-  // Archivo cuyo acceso se esta editando (solo administradores)
+  // Archivo cuyo acceso se esta editando (solo gerentes)
   const [docAcceso, setDocAcceso] = useState(null);
 
   const [versionDocId, setVersionDocId] = useState(null);
@@ -345,7 +341,6 @@ export default function Documentos() {
   // Volver al explorador de carpetas desde papelera, etiqueta, favoritos o recientes
   const salirDeVistas = () => {
     setViendoPapelera(false);
-    setViendoProyectos(false);
     setEtiquetaVista(null);
     setVistaRapida(null);
   };
@@ -710,7 +705,7 @@ export default function Documentos() {
       carpetas: vistaRapida === 'favoritos' ? carpetasFavoritas : [],
       documentos: { todos: documentos, favoritos: docsFavoritos, recientes: docsRecientes }[vistaRapida] || [],
     }];
-  const enExplorador = !viendoPapelera && !viendoProyectos && !etiquetaActual && !vistaRapida;
+  const enExplorador = !viendoPapelera && !etiquetaActual && !vistaRapida;
   const bytesUsados = documentos.reduce((total, d) => total + (d.tamano || 0), 0);
 
   const cerrarAcceso = useCallback(() => setDocAcceso(null), []);
@@ -804,18 +799,6 @@ export default function Documentos() {
               <span>Carpetas</span>
               <button title="Nueva carpeta" aria-label="Nueva carpeta" onClick={() => abrirNuevaCarpeta(null)}>+</button>
             </div>
-            {proyectosEquipo?.length > 0 && (
-              <button
-                className={`${styles.entrada} ${viendoProyectos ? styles.entradaActiva : ''}`}
-                onClick={() => { salirDeVistas(); setViendoProyectos(true); setDocVisible(null); }}
-                aria-pressed={viendoProyectos}
-                title="Acceso directo a los documentos de cada proyecto del equipo"
-              >
-                <IconoCarpeta size={16} />
-                <span>Proyectos</span>
-                <small className={styles.cuenta}>{proyectosEquipo.length}</small>
-              </button>
-            )}
             {carpetasRaiz.length === 0 && (
               <p className={styles.sinCarpetas}>Aún no hay carpetas.</p>
             )}
@@ -857,9 +840,7 @@ export default function Documentos() {
       )}
 
       <div className={styles.contenido}>
-        {viendoProyectos ? (
-          <CarpetaProyectos equipo={proyecto} proyectos={proyectosEquipo} onVolver={() => setViendoProyectos(false)} />
-        ) : viendoPapelera ? (
+        {viendoPapelera ? (
           <Papelera
             proyectoId={proyecto.id}
             esAdministrador={esAdministrador}
@@ -907,7 +888,7 @@ export default function Documentos() {
             <ExploradorArchivos
               proyectoId={proyecto.id}
               carpetaId={carpetaActivaId}
-              nombreRaiz={enArchivos ? (proyecto.tipo === 'personal' ? 'Mis archivos' : proyecto.nombre) : null}
+              nombreRaiz={enArchivos ? 'Mis archivos' : null}
               notaLugar={proyecto.tipo === 'personal' ? 'Solo tú lo ves, a menos que compartas algo.' : null}
               extraSubbarra={!conPanel && etiquetas.length > 0 ? chipsEtiquetas() : null}
               arbol={arbol}

@@ -40,7 +40,7 @@ export function guardarArchivo(blob, nombre) {
   URL.revokeObjectURL(objectUrl);
 }
 
-// Solo administradores: { restringido, usuario_ids }
+// Solo gerentes: { restringido, usuario_ids }
 export const obtenerAccesoDocumento = async (id) => {
   const response = await client.get(`/documentos/${id}/acceso`);
   return response.data;

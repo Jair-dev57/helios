@@ -104,7 +104,7 @@ const Marcas = ({ item, esCarpeta, favorito, etiquetasPorId, size = 12 }) => {
         </span>
       )}
       {!esCarpeta && item.restringido && (
-        <span className={styles.marca} title="Restringido: solo administradores y personas elegidas">
+        <span className={styles.marca} title="Restringido: solo gerentes y personas elegidas">
           <Lock size={size} className={styles.candado} aria-label="Restringido" />
         </span>
       )}

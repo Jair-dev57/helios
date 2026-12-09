@@ -67,6 +67,7 @@ class EtiquetaController(Controller):
         etiqueta = await services.obtener(db_session, etiqueta_id)
         if not etiqueta:
             raise NotFoundException(detail="Etiqueta no encontrada")
+        await requerir_acceso(db_session, request, etiqueta.proyecto_id)
         nombre = _nombre_limpio(data.nombre) if data.nombre is not None else None
         if nombre and await services.nombre_ocupado(db_session, etiqueta.proyecto_id, nombre, excepto=etiqueta_id):
             raise ClientException(status_code=409, detail=f"Ya existe la etiqueta «{nombre}»")
@@ -79,4 +80,5 @@ class EtiquetaController(Controller):
         etiqueta = await services.obtener(db_session, etiqueta_id)
         if not etiqueta:
             raise NotFoundException(detail="Etiqueta no encontrada")
+        await requerir_acceso(db_session, request, etiqueta.proyecto_id)
         await services.eliminar(db_session, etiqueta)

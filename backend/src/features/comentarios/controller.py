@@ -61,7 +61,7 @@ class ComentarioController(Controller):
 
     @delete("/comentarios/{comentario_id:int}")
     async def eliminar(self, request: Request, db_session: AsyncSession, comentario_id: int) -> None:
-        """Lo borra quien lo escribio o un administrador."""
+        """Lo borra quien lo escribio o un gerente."""
         await requerir_seccion(db_session, request, "documentos")
         comentario = await _comentario_propio(db_session, request, comentario_id, permitir_admin=True)
         await services.eliminar(db_session, comentario)

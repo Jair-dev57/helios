@@ -26,11 +26,10 @@ export function ElegirCarpeta({ lugarFijo, onElegida, onClose }) {
   useEffect(() => {
     Promise.allSettled([listarEspacios(), conProyectos ? listarProyectos() : Promise.resolve([])])
       .then(([espacios, proyectos]) => {
-        const e = espacios.status === 'fulfilled' ? espacios.value : { personal: null, equipo: [] };
+        const e = espacios.status === 'fulfilled' ? espacios.value : { personal: null };
         const p = proyectos.status === 'fulfilled' ? proyectos.value : [];
         setLugares([
           ...(e.personal ? [{ id: e.personal.id, nombre: 'Mis archivos', grupo: 'Archivos' }] : []),
-          ...e.equipo.map((x) => ({ id: x.id, nombre: x.nombre, grupo: 'Áreas' })),
           ...p.map((x) => ({ id: x.id, nombre: x.nombre, grupo: 'Proyectos' })),
         ]);
       });

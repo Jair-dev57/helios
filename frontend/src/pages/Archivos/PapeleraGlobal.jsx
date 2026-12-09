@@ -12,7 +12,7 @@ import styles from './Archivos.module.css';
 
 const diasQuedan = (e) => Math.max(0, Math.ceil((new Date(e.expira_at) - Date.now()) / DIA_MS));
 
-/** Lo borrado en todos los proyectos y espacios. Restaurar: cualquiera; eliminar para siempre: administradores */
+/** Lo borrado en todos los proyectos y espacios. Restaurar: cualquiera; eliminar para siempre: gerentes */
 export default function PapeleraGlobal() {
   const { esAdministrador } = useAuth();
   const navigate = useNavigate();

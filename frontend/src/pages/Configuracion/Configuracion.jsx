@@ -4,7 +4,6 @@ import PageContainer from '../../components/ui/PageContainer';
 import TabPerfil from './TabPerfil';
 import TabEmpresa from './TabEmpresa';
 import TabUsuarios from './TabUsuarios';
-import TabEquipos from './TabEquipos';
 import TabRespaldos from './TabRespaldos';
 import styles from './Configuracion.module.css';
 
@@ -13,7 +12,6 @@ const TABS = [
   { id: 'perfil', label: 'Mi perfil', Componente: TabPerfil },
   { id: 'empresa', label: 'Empresa', Componente: TabEmpresa, secciones: ['configuracion'] },
   { id: 'personas', label: 'Personas', Componente: TabUsuarios, secciones: ['usuarios'] },
-  { id: 'equipos', label: 'Equipos', Componente: TabEquipos, secciones: ['equipos'] },
   { id: 'respaldos', label: 'Respaldos', Componente: TabRespaldos, soloAdmin: true },
 ];
 

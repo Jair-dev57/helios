@@ -8,7 +8,7 @@ export const login = async (usuario, password) => {
 
 export const getMe = async () => {
   const response = await client.get('/auth/me');
-  return response.data; // { id, nombre, email, rol, activo, username, avatar_url, telefono, cargo, ... }
+  return response.data; // { id, nombre, email, es_administrador, activo, username, avatar_url, telefono, ... }
 };
 
 export const getMisSecciones = async () => {

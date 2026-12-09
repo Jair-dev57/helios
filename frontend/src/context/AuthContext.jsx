@@ -36,7 +36,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const data = await apiLogin(identificador, password);
       localStorage.setItem('access_token', data.access_token);
-      // El usuario completo (cargo, equipos, si es administrador) sale de /me
+      // El usuario completo (incluido su rol) sale de /me
       const usuario = await getMe();
       setUser(usuario);
       const misSecciones = await getMisSecciones();
@@ -54,9 +54,9 @@ export const AuthProvider = ({ children }) => {
     setSecciones([]);
   };
 
-  // Acceso total (interruptor de administrador de la persona)
+  // Gerente: acceso total
   const esAdministrador = !!user?.es_administrador;
-  // Un administrador lo tiene todo, aunque la lista de secciones que se cargo al entrar este desactualizada
+  // Un gerente lo tiene todo, aunque la lista de secciones que se cargo al entrar este desactualizada
   const tieneSeccion = (seccion) => esAdministrador || secciones.includes(seccion);
 
   // Tras editar el perfil, refleja los cambios sin volver a iniciar sesion

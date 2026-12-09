@@ -1,13 +1,10 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated
 
-from msgspec import UNSET, Meta, Struct, UnsetType
+from msgspec import Meta, Struct
 
 # Color del proyecto en #rrggbb (el menu de Archivos lo muestra junto a su nombre)
 Color = Annotated[str, Meta(pattern=r"^#[0-9a-fA-F]{6}$")]
-# Quien ve el proyecto: todo el equipo, los miembros de su area, personas elegidas (miembro_ids) o solo quien lo creo
-Acceso = Literal["todos", "equipo", "personas", "solo"]
-
 
 class ProyectoCrear(Struct):
     nombre: str
@@ -17,8 +14,7 @@ class ProyectoCrear(Struct):
     cliente_id: int | None = None
     usuario_id: int | None = None
     color: Color | None = None
-    area_id: int | None = None
-    acceso: Acceso = "todos"
+    # Personas del proyecto: ellas (y los gerentes) lo ven, y solo a ellas se les asignan tareas
     miembro_ids: list[int] = []
 
     def __post_init__(self):
@@ -34,9 +30,6 @@ class ProyectoActualizar(Struct):
     cliente_id: int | None = None
     usuario_id: int | None = None
     color: Color | None = None
-    # Sin enviar: no cambia; null: quita el area
-    area_id: int | None | UnsetType = UNSET
-    acceso: Acceso | None = None
     miembro_ids: list[int] | None = None
 
     def __post_init__(self):
@@ -56,12 +49,10 @@ class ProyectoRespuesta(Struct):
     updated_at: datetime
     tipo: str = "proyecto"
     color: str | None = None
-    area_id: int | None = None
-    acceso: str = "todos"
     miembro_ids: list[int] = []
 
 class Asignable(Struct):
-    """Persona a la que se le pueden asignar tareas de un proyecto (puede verlo)."""
+    """Persona a la que se le pueden asignar tareas de un proyecto (esta en el proyecto)."""
     id: int
     nombre: str
     avatar_url: str | None = None

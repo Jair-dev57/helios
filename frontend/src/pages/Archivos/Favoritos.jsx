@@ -4,7 +4,7 @@ import { obtenerFavoritosArchivos, EVENTO_FAVORITOS_ARCHIVOS } from '../../api/f
 import ListaArchivos from './ListaArchivos';
 import { fechaRelativa, fechaCompleta } from '../../utils/formato';
 
-/** Carpetas y archivos con estrella en Mis archivos y en los equipos, en el orden de la barra lateral */
+/** Carpetas y archivos con estrella en Mis archivos, en el orden de la barra lateral */
 export default function Favoritos() {
   const [favoritos, setFavoritos] = useState(null);
 

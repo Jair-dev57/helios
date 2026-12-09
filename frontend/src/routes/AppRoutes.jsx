@@ -19,7 +19,6 @@ import MisTareas from '../pages/MisTareas/MisTareas';
 import Calendario from '../pages/Calendario/Calendario';
 import Actividad from '../pages/Actividad/Actividad';
 import EspacioLayout from '../pages/Archivos/EspacioLayout';
-import ArchivosEquipo from '../pages/Archivos/ArchivosEquipo';
 import Compartidos from '../pages/Archivos/Compartidos';
 import PapeleraGlobal from '../pages/Archivos/PapeleraGlobal';
 import Recientes from '../pages/Archivos/Recientes';
@@ -60,29 +59,21 @@ const AppRoutes = () => {
             <Route path="dashboard" element={<Navigate to="/proyectos" replace />} />
             <Route path="mis-tareas" element={<PrivateRoute seccion="mis_tareas"><MisTareas /></PrivateRoute>} />
             <Route path="calendario" element={<PrivateRoute seccion="calendario"><Calendario /></PrivateRoute>} />
-            <Route path="actividad" element={<PrivateRoute seccion="actividad"><Actividad /></PrivateRoute>} />
+            <Route path="actividad" element={<Actividad />} />
             {/* Espacios de archivos: el explorador de Documentos con el espacio como proyecto */}
-            <Route path="archivos" element={<PrivateRoute seccion="archivos"><EspacioLayout personal /></PrivateRoute>}>
+            <Route path="archivos" element={<PrivateRoute seccion="archivos"><EspacioLayout /></PrivateRoute>}>
               <Route index element={<Documentos />} />
             </Route>
-            <Route path="archivos/equipo" element={<PrivateRoute seccion="archivos"><ArchivosEquipo /></PrivateRoute>} />
             <Route path="archivos/recientes" element={<PrivateRoute seccion="archivos"><Recientes /></PrivateRoute>} />
             <Route path="archivos/favoritos" element={<PrivateRoute seccion="archivos"><Favoritos /></PrivateRoute>} />
             <Route path="archivos/compartidos" element={<PrivateRoute seccion="archivos"><Compartidos /></PrivateRoute>} />
             {/* Solicitudes ahora es una pestaña de Compartidos */}
             <Route path="archivos/solicitudes" element={<Navigate to="/archivos/compartidos?ver=solicitudes" replace />} />
             <Route path="archivos/papelera" element={<PrivateRoute seccion="archivos"><PapeleraGlobal /></PrivateRoute>} />
-            <Route path="archivos/equipo/:id" element={<PrivateRoute seccion="archivos"><EspacioLayout /></PrivateRoute>}>
-              <Route index element={<Documentos />} />
-            </Route>
             {/* Los documentos de un proyecto viven en el proyecto; se conservan los enlaces viejos */}
             <Route path="archivos/proyectos" element={<Navigate to="/proyectos" replace />} />
             <Route path="archivos/proyectos/:id" element={<DocumentosDelProyecto />} />
             <Route path="proyectos" element={<MisProyectos />} />
-            {/* La misma pagina del equipo que en Archivos, abierta en la pestaña Proyectos */}
-            <Route path="proyectos/equipo/:id" element={<PrivateRoute seccion="archivos"><EspacioLayout inicio="proyectos" /></PrivateRoute>}>
-              <Route index element={<Documentos />} />
-            </Route>
             {/* Las mismas vistas de Archivos, para proyectos */}
             <Route path="proyectos/clientes" element={<PrivateRoute seccion="clientes"><PageContainer wide><Clientes /></PageContainer></PrivateRoute>} />
             <Route path="proyectos/clientes/:id" element={<PrivateRoute seccion="clientes"><ClienteAbierto /></PrivateRoute>} />

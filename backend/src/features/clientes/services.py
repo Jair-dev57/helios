@@ -1,9 +1,17 @@
+from litestar import Request
+from litestar.exceptions import ClientException
 import msgspec
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.features.busqueda.services import indexar_entidad
+from src.core.permisos import es_admin
 from src.features.clientes.models import ClienteModel
+from src.features.espacios.services import proyectos_sin_acceso
+from src.features.proyectos.models import ProyectoModel
 from src.features.clientes.schemas import ClienteActualizar, ClienteCrear
+
+# Un proyecto en estos estados ya no esta en curso
+ESTADOS_CERRADOS = ("completado", "cancelado")
 
 
 def _texto_indexado(cliente: ClienteModel) -> str:
@@ -51,11 +59,40 @@ async def actualizar_cliente(db: AsyncSession, cliente_id: int, data: ClienteAct
     return cliente
 
 
+async def _sin_proyectos_en_curso(db: AsyncSession, cliente_id: int) -> None:
+    """Solo se desactiva un cliente cuyos proyectos estan completados o cancelados (o que no tiene)."""
+    nombres = (await db.execute(
+        select(ProyectoModel.nombre)
+        .where(ProyectoModel.cliente_id == cliente_id, ProyectoModel.estado.not_in(ESTADOS_CERRADOS))
+        .order_by(ProyectoModel.nombre)
+    )).scalars().all()
+    if nombres:
+        lista = ", ".join(f"«{n}»" for n in nombres)
+        raise ClientException(
+            status_code=409,
+            detail=f"No se puede desactivar: tiene proyectos en curso ({lista}). Complétalos o cancélalos primero.",
+        )
+
+
 async def desactivar_cliente(db: AsyncSession, cliente_id: int) -> ClienteModel | None:
     cliente = await obtener_cliente(db, cliente_id)
     if not cliente:
         return None
+    if cliente.activo:
+        await _sin_proyectos_en_curso(db, cliente_id)
     cliente.activo = not cliente.activo
     await db.commit()
     await db.refresh(cliente)
     return cliente
+
+
+async def clientes_visibles(db: AsyncSession, request: Request) -> set[int] | None:
+    """None si es gerente (todos); si no, los clientes de los proyectos que puede ver."""
+    if await es_admin(db, request):
+        return None
+    sin_acceso = await proyectos_sin_acceso(db, request)
+    filas = await db.execute(
+        select(ProyectoModel.id, ProyectoModel.cliente_id).where(ProyectoModel.cliente_id.is_not(None))
+    )
+    return {cliente_id for proyecto_id, cliente_id in filas.all() if proyecto_id not in sin_acceso}
+

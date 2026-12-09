@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { X, Check, Layers, Users, UserPlus, Lock, Globe, CalendarDays, Building2, Trash2 } from 'lucide-react';
+import { X, Check, Layers, CalendarDays, Building2, Trash2 } from 'lucide-react';
 import { crearProyecto, actualizarProyecto } from '../../api/proyectos';
 import { listarClientes, crearCliente } from '../../api/clientes';
-import { listarEspacios, crearEspacio } from '../../api/espacios';
 import { listarUsuarios } from '../../api/usuarios';
 import { mensajeError } from '../../api/client';
 import { useAuth } from '../../hooks/useAuth';
@@ -22,13 +21,6 @@ const COLOR_ESTADO = {
   cancelado: 'var(--text-muted)',
 };
 
-const ACCESOS = [
-  { id: 'todos', titulo: 'Toda la empresa', detalle: 'Cualquiera con acceso', Icono: Globe },
-  { id: 'equipo', titulo: 'Un equipo', detalle: 'Solo sus miembros', Icono: Users },
-  { id: 'personas', titulo: 'Personas', detalle: 'Las que tú elijas', Icono: UserPlus },
-  { id: 'solo', titulo: 'Solo yo', detalle: 'Trabajas solo', Icono: Lock },
-];
-
 const fechaLegible = (aaaammdd) => {
   const [a, m, d] = aaaammdd.split('-').map(Number);
   const fecha = new Date(a, m - 1, d);
@@ -40,50 +32,38 @@ const fechaLegible = (aaaammdd) => {
 };
 
 /**
- * Crear o editar un proyecto: nombre y descripcion arriba, propiedades en una fila, color y quien puede verlo.
+ * Crear o editar un proyecto: nombre y descripcion arriba, propiedades en una fila, color y las personas del proyecto.
  * proyecto: el que se edita (o nada para crear). onGuardado(proyecto) al terminar.
  * onEliminar: si se pasa (editando y con permiso), muestra «Eliminar proyecto» en el pie.
  */
 export default function ModalProyecto({ proyecto, clienteInicial, onClose, onGuardado, onEliminar }) {
-  const { user, tieneSeccion, esAdministrador } = useAuth();
+  const { user, esAdministrador } = useAuth();
   const [form, setForm] = useState(() => ({
     nombre: proyecto?.nombre || '',
     descripcion: proyecto?.descripcion || '',
     estado: proyecto?.estado || 'activo',
     fecha_vencimiento: proyecto?.fecha_vencimiento ? proyecto.fecha_vencimiento.slice(0, 10) : '',
     cliente_id: proyecto?.cliente_id || clienteInicial || '',
-    area_id: proyecto?.area_id || '',
     // Vacio al crear: toma un color automatico segun su id
     color: proyecto ? colorProyecto(proyecto) : '',
-    // Un proyecto con equipo y visible para todos es el caso viejo, de antes de unir equipo y acceso: se abre como «Un equipo»
-    acceso: proyecto?.area_id && (proyecto.acceso || 'todos') === 'todos' && (proyecto.usuario_id === user?.id || esAdministrador)
-      ? 'equipo'
-      : proyecto?.acceso || 'todos',
     miembro_ids: proyecto?.miembro_ids || [],
   }));
   const [clientes, setClientes] = useState([]);
-  const [equipos, setEquipos] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
   const [creandoEn, setCreandoEn] = useState(null);
   const [guardando, setGuardando] = useState(false);
 
-  // Quien lo ve lo decide quien lo creo (o un administrador)
-  const duenoId = proyecto ? proyecto.usuario_id : user?.id;
-  const puedeCambiarAcceso = !proyecto || proyecto.usuario_id === user?.id || esAdministrador;
+  // Las personas del proyecto las elige un gerente
+  const puedeCambiarPersonas = esAdministrador;
   const cambiar = (campo, valor) => setForm((actual) => ({ ...actual, [campo]: valor }));
 
   useEffect(() => {
     listarClientes().then(setClientes).catch(() => {});
-    if (tieneSeccion('archivos')) listarEspacios().then((e) => setEquipos(e.equipo)).catch(() => {});
     listarUsuarios().then((u) => setUsuarios(u.filter((x) => x.activo))).catch(() => {});
-  }, [tieneSeccion]);
+  }, []);
 
   const guardar = async () => {
     if (!form.nombre.trim() || guardando) return;
-    if (form.acceso === 'equipo' && !form.area_id) {
-      toast.error('Elige el equipo que puede ver el proyecto.');
-      return;
-    }
     setGuardando(true);
     try {
       const payload = {
@@ -91,17 +71,10 @@ export default function ModalProyecto({ proyecto, clienteInicial, onClose, onGua
         descripcion: form.descripcion,
         estado: form.estado,
         cliente_id: form.cliente_id ? Number(form.cliente_id) : null,
-        // El equipo se elige solo en «Un equipo»: con otro acceso el proyecto no queda en ningun equipo
-        area_id: puedeCambiarAcceso
-          ? (form.acceso === 'equipo' && form.area_id ? Number(form.area_id) : null)
-          : proyecto?.area_id ?? null,
         fecha_vencimiento: form.fecha_vencimiento ? `${normalizarFecha(form.fecha_vencimiento)}T00:00:00Z` : null,
         color: form.color || null,
       };
-      if (puedeCambiarAcceso) {
-        payload.acceso = form.acceso;
-        payload.miembro_ids = form.acceso === 'personas' ? form.miembro_ids : [];
-      }
+      if (puedeCambiarPersonas) payload.miembro_ids = form.miembro_ids;
       const guardado = proyecto ? await actualizarProyecto(proyecto.id, payload) : await crearProyecto(payload);
       toast.success(proyecto ? 'Proyecto actualizado' : 'Proyecto creado');
       onGuardado?.(guardado);
@@ -134,114 +107,10 @@ export default function ModalProyecto({ proyecto, clienteInicial, onClose, onGua
     }
   };
 
-  // Solo administradores; quien lo crea queda como miembro y lo completa luego en Archivos
-  const crearEquipoNuevo = async (nombre) => {
-    try {
-      const equipo = await crearEspacio({ nombre, miembro_ids: user?.id ? [user.id] : [] });
-      setEquipos((prev) => [...prev, equipo]);
-      cambiar('area_id', equipo.id);
-      setCreandoEn(null);
-      toast.success('Equipo creado');
-    } catch (err) {
-      toast.error(err.response?.data?.detail || 'No se pudo crear el equipo');
-      throw err;
-    }
-  };
-
   const cliente = clientes.find((c) => c.id === Number(form.cliente_id));
-  const equipo = equipos.find((e) => e.id === Number(form.area_id));
-  const dueno = usuarios.find((u) => u.id === duenoId);
   const elegidos = form.miembro_ids.map((id) => usuarios.find((u) => u.id === id)).filter(Boolean);
-  const disponibles = usuarios.filter((u) => u.id !== duenoId && !form.miembro_ids.includes(u.id));
+  const disponibles = usuarios.filter((u) => !form.miembro_ids.includes(u.id));
   const vistaPrevia = { id: proyecto?.id, nombre: form.nombre || '?', color: form.color };
-
-  const detalleAcceso = () => {
-    if (form.acceso === 'todos') {
-      return <p>Todas las personas de la empresa con acceso a Proyectos lo ven y se les pueden asignar tareas.</p>;
-    }
-    if (form.acceso === 'equipo') {
-      return (
-        <>
-          {equipos.length > 0 || esAdministrador ? (
-            <div className={f.chips} role="radiogroup" aria-label="Equipo que lo ve">
-              {equipos.map((e) => (
-                <button
-                  key={e.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={e.id === Number(form.area_id)}
-                  className={f.chipOpcion}
-                  onClick={() => cambiar('area_id', e.id)}
-                  disabled={!puedeCambiarAcceso}
-                >
-                  <span className={f.punto} style={{ background: e.color || 'var(--accent)' }} />
-                  {e.nombre}
-                  <span className={f.clave}>· {e.abierto ? 'abierto' : e.miembro_ids.length}</span>
-                </button>
-              ))}
-              {esAdministrador && puedeCambiarAcceso && creandoEn !== 'equipo' && (
-                <button type="button" className={f.chipOpcion} onClick={() => setCreandoEn('equipo')}>+ Nuevo equipo</button>
-              )}
-            </div>
-          ) : (
-            <p>Aún no hay equipos. Pide a un administrador que cree uno.</p>
-          )}
-          {creandoEn === 'equipo' && (
-            <CrearEnLinea placeholder="Nombre del equipo" onCrear={crearEquipoNuevo} onCancelar={() => setCreandoEn(null)} />
-          )}
-          <p>
-            {equipo
-              ? <>Lo ven los miembros de <b>{equipo.nombre}</b> y los administradores. Las tareas se pueden asignar a ellos.</>
-              : 'Elige qué equipo lo puede ver.'}
-          </p>
-        </>
-      );
-    }
-    if (form.acceso === 'personas') {
-      return (
-        <>
-          <div className={f.chips}>
-            {dueno && (
-              <span className={f.chip}>
-                <Avatar usuario={dueno} size={22} />
-                {dueno.id === user?.id ? 'Tú' : dueno.nombre}
-              </span>
-            )}
-            {elegidos.map((u) => (
-              <span key={u.id} className={f.chip}>
-                <Avatar usuario={u} size={22} />
-                {u.nombre}
-                {puedeCambiarAcceso && (
-                  <button
-                    type="button"
-                    onClick={() => cambiar('miembro_ids', form.miembro_ids.filter((id) => id !== u.id))}
-                    aria-label={`Quitar a ${u.nombre}`}
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </span>
-            ))}
-            {puedeCambiarAcceso && disponibles.length > 0 && (
-              <label className={f.agregar}>
-                + Agregar persona
-                <select
-                  value=""
-                  onChange={(e) => cambiar('miembro_ids', [...form.miembro_ids, Number(e.target.value)])}
-                  aria-label="Agregar persona"
-                >
-                  <option value="" disabled>Elegir…</option>
-                  {disponibles.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
-                </select>
-              </label>
-            )}
-          </div>
-          <p>Solo estas personas y los administradores lo ven, y solo a ellas se les pueden asignar tareas.</p>
-        </>
-      );
-    }
-    return <p>Nadie más lo ve. Las tareas solo se te pueden asignar a ti; cuando quieras sumar a alguien, cambia esta opción.</p>;
-  };
 
   return (
     <div className={f.fondo} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -297,8 +166,11 @@ export default function ModalProyecto({ proyecto, clienteInicial, onClose, onGua
                 aria-label="Cliente"
               >
                 <option value="">Sin cliente</option>
-                {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                {tieneSeccion('clientes') && <option value="nuevo">+ Nuevo cliente…</option>}
+                {/* Los desactivados no se pueden elegir; el que ya tiene el proyecto si se muestra */}
+                {clientes.filter((c) => c.activo || c.id === proyecto?.cliente_id).map((c) => (
+                  <option key={c.id} value={c.id}>{c.nombre}</option>
+                ))}
+                {esAdministrador && <option value="nuevo">+ Nuevo cliente…</option>}
               </select>
             </label>
             <label className={f.propiedad}>
@@ -348,26 +220,47 @@ export default function ModalProyecto({ proyecto, clienteInicial, onClose, onGua
           </section>
 
           <section className={f.seccion}>
-            <h3 className={f.seccionTitulo}>¿Quién puede verlo?</h3>
-            <div className={f.opciones} role="radiogroup" aria-label="Quién puede verlo">
-              {ACCESOS.map(({ id, titulo, detalle, Icono }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={form.acceso === id}
-                  className={f.opcion}
-                  onClick={() => cambiar('acceso', id)}
-                  disabled={!puedeCambiarAcceso}
-                >
-                  <Icono size={16} />
-                  <b>{titulo}</b>
-                  <small>{detalle}</small>
-                </button>
-              ))}
+            <h3 className={f.seccionTitulo}>Personas del proyecto</h3>
+            <div className={f.panel}>
+              <div className={f.chips}>
+                {elegidos.map((u) => (
+                  <span key={u.id} className={f.chip}>
+                    <Avatar usuario={u} size={22} />
+                    {u.id === user?.id ? 'Tú' : u.nombre}
+                    {puedeCambiarPersonas && (
+                      <button
+                        type="button"
+                        onClick={() => cambiar('miembro_ids', form.miembro_ids.filter((id) => id !== u.id))}
+                        aria-label={`Quitar a ${u.nombre}`}
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </span>
+                ))}
+                {puedeCambiarPersonas && disponibles.length > 0 && (
+                  <label className={f.agregar}>
+                    + Agregar persona
+                    <select
+                      value=""
+                      onChange={(e) => cambiar('miembro_ids', [...form.miembro_ids, Number(e.target.value)])}
+                      aria-label="Agregar persona"
+                    >
+                      <option value="" disabled>Elegir…</option>
+                      {disponibles.map((u) => (
+                        <option key={u.id} value={u.id}>{u.nombre} · {u.es_administrador ? 'Gerente' : 'Desarrollador'}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+              <p>
+                {elegidos.length === 0 ? 'Aún no hay nadie. ' : ''}
+                Solo estas personas y los gerentes ven el proyecto, y solo a ellas se les pueden asignar tareas.
+                {puedeCambiarPersonas && proyecto ? ' Si quitas a alguien, sus tareas pendientes quedan sin asignar.' : ''}
+              </p>
             </div>
-            <div className={f.panel}>{detalleAcceso()}</div>
-            {!puedeCambiarAcceso && <p className={f.nota}>Solo quien creó el proyecto puede cambiar quién lo ve.</p>}
+            {!puedeCambiarPersonas && <p className={f.nota}>Solo un gerente puede cambiar las personas del proyecto.</p>}
           </section>
         </div>
 

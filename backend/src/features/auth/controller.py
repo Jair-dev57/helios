@@ -30,20 +30,12 @@ from src.features.auth.services import (
     cambiar_avatar,
     quitar_avatar,
     eliminar_usuario,
-    equipos_de,
 )
 from src.core.security import jwt_auth
 
 
-def _respuesta(usuario: UsuarioModel, equipo_ids: list[int] | None = None) -> UsuarioRespuesta:
-    respuesta = msgspec.convert(usuario, UsuarioRespuesta, from_attributes=True)
-    respuesta.equipo_ids = equipo_ids or []
-    return respuesta
-
-
-async def _respuestas(db: AsyncSession, usuarios: list[UsuarioModel]) -> list[UsuarioRespuesta]:
-    equipos = await equipos_de(db, [u.id for u in usuarios])
-    return [_respuesta(u, equipos[u.id]) for u in usuarios]
+def _respuesta(usuario: UsuarioModel) -> UsuarioRespuesta:
+    return msgspec.convert(usuario, UsuarioRespuesta, from_attributes=True)
 
 
 async def _usuario_actual(request: Request, db_session: AsyncSession) -> UsuarioModel:
@@ -85,14 +77,12 @@ class AuthController(Controller):
     @get("/me")
     async def me(self, request: Request, db_session: AsyncSession) -> MiUsuarioRespuesta:
         usuario = await _usuario_actual(request, db_session)
-        respuesta = msgspec.convert(usuario, MiUsuarioRespuesta, from_attributes=True)
-        respuesta.equipo_ids = (await equipos_de(db_session, [usuario.id]))[usuario.id]
-        return respuesta
+        return msgspec.convert(usuario, MiUsuarioRespuesta, from_attributes=True)
 
     @put("/me")
     async def actualizar_me(self, request: Request, db_session: AsyncSession, data: PerfilActualizar) -> UsuarioRespuesta:
         usuario = await _usuario_actual(request, db_session)
-        return (await _respuestas(db_session, [await actualizar_perfil(db_session, usuario, data)]))[0]
+        return _respuesta(await actualizar_perfil(db_session, usuario, data))
 
     @put("/me/password", status_code=204)
     async def cambiar_mi_password(self, request: Request, db_session: AsyncSession, data: CambioPassword) -> None:
@@ -107,16 +97,16 @@ class AuthController(Controller):
         data: Annotated[ImagenSubida, Body(media_type=RequestEncodingType.MULTI_PART)],
     ) -> UsuarioRespuesta:
         usuario = await _usuario_actual(request, db_session)
-        return (await _respuestas(db_session, [await cambiar_avatar(db_session, usuario, data.archivo)]))[0]
+        return _respuesta(await cambiar_avatar(db_session, usuario, data.archivo))
 
     @delete("/me/avatar", status_code=200)
     async def quitar_mi_avatar(self, request: Request, db_session: AsyncSession) -> UsuarioRespuesta:
         usuario = await _usuario_actual(request, db_session)
-        return (await _respuestas(db_session, [await quitar_avatar(db_session, usuario)]))[0]
+        return _respuesta(await quitar_avatar(db_session, usuario))
 
     @get("/me/secciones")
     async def mis_secciones(self, request: Request, db_session: AsyncSession) -> list[str]:
-        """Lo que puede usar: el Acceso basico mas lo de sus equipos, o todo si es administrador."""
+        """Lo que puede usar segun su rol."""
         if not request.user:
             raise NotAuthorizedException("No autenticado")
         return await secciones_de(db_session, id_usuario(request))
@@ -128,31 +118,31 @@ class UsuarioController(Controller):
 
     @get()
     async def listar(self, db_session: AsyncSession) -> list[UsuarioRespuesta]:
-        return await _respuestas(db_session, await obtener_usuarios(db_session))
+        return [_respuesta(u) for u in await obtener_usuarios(db_session)]
 
     @get("/{usuario_id:int}")
     async def obtener(self, db_session: AsyncSession, usuario_id: int) -> UsuarioRespuesta:
         usuario = await obtener_usuario(db_session, usuario_id)
         if not usuario:
             raise NotFoundException(detail="Usuario no encontrado")
-        return (await _respuestas(db_session, [usuario]))[0]
+        return _respuesta(usuario)
 
     @post()
     async def crear(self, request: Request, db_session: AsyncSession, data: UsuarioCrear) -> UsuarioRespuesta:
         await requerir_admin(db_session, request)
         usuario = await crear_usuario(db_session, data)
-        return (await _respuestas(db_session, [usuario]))[0]
+        return _respuesta(usuario)
 
     @put("/{usuario_id:int}")
     async def actualizar(self, request: Request, db_session: AsyncSession, usuario_id: int, data: UsuarioActualizar) -> UsuarioRespuesta:
         await requerir_admin(db_session, request)
-        # Nadie se quita a si mismo el acceso de administrador ni se desactiva (quedaria fuera)
+        # Nadie se quita a si mismo el rol de gerente ni se desactiva (quedaria fuera)
         if usuario_id == id_usuario(request) and (data.es_administrador is False or data.activo is False):
-            raise ValidationException(detail="No puedes quitarte el acceso de administrador ni desactivarte")
+            raise ValidationException(detail="No puedes quitarte el rol de gerente ni desactivarte")
         usuario = await actualizar_usuario(db_session, usuario_id, data)
         if not usuario:
             raise NotFoundException(detail="Usuario no encontrado")
-        return (await _respuestas(db_session, [usuario]))[0]
+        return _respuesta(usuario)
 
     @delete("/{usuario_id:int}")
     async def eliminar(self, request: Request, db_session: AsyncSession, usuario_id: int) -> None:

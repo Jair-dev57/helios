@@ -12,7 +12,7 @@ export const restaurarDePapelera = async (tipo, id) => {
   return response.data;
 };
 
-// Solo administradores: no se puede deshacer
+// Solo gerentes: no se puede deshacer
 export const eliminarDePapelera = async (tipo, id) => {
   await client.delete(`/papelera/${tipo}/${id}`);
 };

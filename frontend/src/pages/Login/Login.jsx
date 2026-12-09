@@ -115,7 +115,7 @@ const Login = () => {
           </form>
 
           <p className={styles.registerLink}>
-            ¿No tienes cuenta? Contacta a tu administrador para obtener acceso.
+            ¿No tienes cuenta? Contacta a tu gerente para obtener acceso.
           </p>
         </div>
       </div>

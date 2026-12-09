@@ -111,7 +111,7 @@ function Redactor({ usuarios, inicial = '', menciones: mencionesIniciales = [], 
               >
                 <Avatar usuario={u} size={22} />
                 <span>{u.nombre}</span>
-                {u.cargo && <small>{u.cargo}</small>}
+                <small>{u.es_administrador ? 'Gerente' : 'Desarrollador'}</small>
               </button>
             </li>
           ))}

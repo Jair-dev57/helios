@@ -238,25 +238,6 @@
 .navIcon {
   flex-shrink: 0;
 }
-/* «Nuevo equipo», debajo de la lista de equipos */
-.nuevoEquipo {
-  width: 100%;
-  text-align: left;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-.nuevoEquipo:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-/* Color de cada equipo: un punto en el lugar del icono (18px de ancho) */
-.puntoEquipo {
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  margin: 0 4px;
-  border-radius: 50%;
-}
 /* Areas: solo el nombre, alineado con el texto de las opciones con icono */
 .sinIcono {
   padding-left: 40px;

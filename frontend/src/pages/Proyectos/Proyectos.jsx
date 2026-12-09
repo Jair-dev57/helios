@@ -5,7 +5,6 @@ import { ArrowUpRight, Info, Star, Pencil, Archive, RotateCcw, Trash2 } from 'lu
 import { useAuth } from '../../hooks/useAuth';
 import { listarProyectos, actualizarProyecto } from '../../api/proyectos';
 import { listarClientes } from '../../api/clientes';
-import { listarEspacios } from '../../api/espacios';
 import {
   obtenerProyectosFavoritos, obtenerProyectosRecientes, marcarFavorito, EVENTO_FAVORITOS_PROYECTOS,
 } from '../../api/favoritos';
@@ -15,6 +14,7 @@ import { listarUsuarios } from '../../api/usuarios';
 import Avatar from '../../components/ui/Avatar';
 import Explorador from '../../components/explorador/Explorador';
 import ModalProyecto from './ModalProyecto';
+import { mensajeError } from '../../api/client';
 import ConfirmarEliminarProyecto from './ConfirmarEliminarProyecto';
 import IconoProyecto from '../../components/ui/IconoProyecto';
 import LogoCliente from '../../components/ui/LogoCliente';
@@ -29,7 +29,6 @@ import styles from './Proyectos.module.css';
 const archivado = (p) => p.estado === 'completado' || p.estado === 'cancelado';
 const TITULOS = {
   todos: 'Todos los proyectos',
-  equipo: 'Proyectos del equipo',
   recientes: 'Recientes',
   favoritos: 'Favoritos',
   compartidos: 'Compartidos',
@@ -37,13 +36,13 @@ const TITULOS = {
 };
 const VACIOS = {
   todos: ['Aún no hay proyectos', 'Crea el primero con «Nuevo».'],
+  sinAsignar: ['Aún no tienes proyectos', 'Aparecerán aquí cuando un gerente te agregue a uno.'],
   recientes: ['Aún no has abierto proyectos', 'Cada proyecto que abras aparecerá aquí, agrupado por día.'],
   favoritos: ['Sin favoritos', 'Marca un proyecto con la estrella o arrástralo a Favoritos en la barra lateral.'],
   conmigo: ['Nadie te ha sumado a un proyecto', 'Aparecen aquí los proyectos de otros donde tienes tareas asignadas.'],
   pormi: ['No has sumado a nadie a tus proyectos', 'Aparecen aquí tus proyectos donde otras personas tienen tareas.'],
   archivados: ['No hay proyectos archivados', 'Los proyectos completados o cancelados aparecerán aquí.'],
   cliente: ['Este cliente aún no tiene proyectos', 'Crea el primero con «Nuevo».'],
-  equipo: ['Este equipo aún no tiene proyectos', 'Asígnale uno desde el formulario del proyecto, en Equipo.'],
 };
 // Recientes se agrupa por dia, como en el sistema
 function grupoReciente(fechaIso) {
@@ -63,16 +62,6 @@ const Pila = ({ personas }) => (
   </span>
 );
 
-// Quien trabaja en el proyecto: el equipo con su color si es de un equipo; si no, las fotos de las personas
-const Trabajan = ({ proyecto, datos }) => (proyecto.acceso === 'equipo' && datos.area
-  ? (
-    <span className={styles.equipoChip} title={`Equipo ${datos.area.nombre}`}>
-      <i style={{ background: datos.area.color || 'var(--accent)' }} />
-      {datos.area.nombre}
-    </span>
-  )
-  : <Pila personas={datos.equipo} />);
-
 const Avance = ({ valor, salud }) => (
   <span className={styles.avance}>
     <span className={styles.pista}><span style={{ width: `${valor}%`, background: SALUD[salud].color }} /></span>
@@ -84,18 +73,16 @@ const Avance = ({ valor, salud }) => (
  * Proyectos como un explorador del sistema. coleccion: 'recientes' | 'favoritos' | 'compartidos' | 'archivados'
  * (los lugares de la barra lateral); sin coleccion, todos los que estan en curso.
  * clienteId: el cliente abierto como una carpeta (Clientes › nombre), con todos sus proyectos.
- * areaId: solo los proyectos en curso de ese equipo (la pestaña Proyectos de la pagina del equipo).
  */
-const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
-  const lugar = clienteId ? 'cliente' : areaId ? 'equipo' : coleccion || 'todos';
-  const { user, tieneSeccion, esAdministrador } = useAuth();
+const Proyectos = ({ coleccion = null, clienteId = null }) => {
+  const lugar = clienteId ? 'cliente' : coleccion || 'todos';
+  const { user, esAdministrador } = useAuth();
   const navigate = useNavigate();
   const [proyectos, setProyectos] = useState([]);
   const [clientes, setClientes] = useState([]);
   const [tareas, setTareas] = useState([]);
   const [documentos, setDocumentos] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
-  const [areas, setAreas] = useState([]);
   const [favoritos, setFavoritos] = useState([]);
   const [recientes, setRecientes] = useState(new Map());
   const [loading, setLoading] = useState(true);
@@ -109,7 +96,6 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
   const [vista, cambiarVista] = useVistaGuardada('proyectos.vista', ['iconos', 'lista'], 'lista');
   const [panel, cambiarPanel] = useVistaGuardada('proyectos.info', ['si', 'no'], 'si');
 
-  // Crear cliente o equipo desde el formulario del proyecto: 'cliente' | 'equipo' | null
   // Formulario de crear/editar: null cerrado, { proyecto } para editar o { clienteInicial } para crear
   const [modal, setModal] = useState(null);
   const [eliminando, setEliminando] = useState(null);
@@ -139,13 +125,11 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
       setLoading(false);
     }
     // Complementos: si fallan, el explorador se muestra sin ellos
-    const [dataUsuarios, dataEspacios, dataRecientes] = await Promise.allSettled([
+    const [dataUsuarios, dataRecientes] = await Promise.allSettled([
       listarUsuarios(),
-      tieneSeccion('archivos') ? listarEspacios() : Promise.resolve({ equipo: [] }),
       obtenerProyectosRecientes(),
     ]);
     if (dataUsuarios.status === 'fulfilled') setUsuarios(dataUsuarios.value);
-    if (dataEspacios.status === 'fulfilled') setAreas(dataEspacios.value.equipo);
     if (dataRecientes.status === 'fulfilled') setRecientes(new Map(dataRecientes.value.map((r) => [r.proyecto_id, r.visto_at])));
   };
 
@@ -159,10 +143,10 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
 
   // Desde la ficha de un cliente: /proyectos?nuevo=1&cliente=ID abre el formulario con ese cliente
   useEffect(() => {
-    if (searchParams.get('nuevo') !== '1') return;
+    if (searchParams.get('nuevo') !== '1' || !esAdministrador) return;
     setModal({ clienteInicial: searchParams.get('cliente') || '' });
     setSearchParams({}, { replace: true });
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams, esAdministrador]);
 
   // Al cambiar de lugar no queda nada seleccionado ni filtrado
   useEffect(() => { setSeleccion(null); setSoloSalud(null); }, [lugar, modoCompartidos]);
@@ -174,13 +158,9 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
       const tareasP = tareas.filter((t) => t.proyecto_id === p.id);
       const hechas = tareasP.filter((t) => t.terminada).length;
       const progreso = tareasP.length ? Math.round((hechas / tareasP.length) * 100) : 0;
-      // Personas elegidas: el dueño y ellas; solo yo: el dueño; si no, el dueño y quienes tienen tareas
-      const ids = [
-        p.usuario_id,
-        ...(p.acceso === 'personas' ? p.miembro_ids || [] : []),
-        ...(p.acceso === 'solo' ? [] : tareasP.map((t) => t.usuario_asignado_id)),
-      ].filter(Boolean);
-      const equipo = [...new Set(ids)].map((id) => usuarios.find((u) => u.id === id)).filter(Boolean);
+      // Las personas del proyecto
+      const ids = p.miembro_ids || [];
+      const equipo = ids.map((id) => usuarios.find((u) => u.id === id)).filter(Boolean);
       mapa.set(p.id, {
         total: tareasP.length,
         hechas,
@@ -189,7 +169,6 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
         equipo,
         responsable: usuarios.find((u) => u.id === p.usuario_id),
         cliente: clientes.find((c) => c.id === p.cliente_id),
-        area: areas.find((a) => a.id === p.area_id),
         entrega: entregaProyecto(p),
         salud: saludProyecto(p, progreso),
         // Compartidos: tus tareas abiertas en proyectos de otros, y quienes tienen tareas en los tuyos
@@ -200,7 +179,7 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
       });
     });
     return mapa;
-  }, [proyectos, tareas, documentos, usuarios, clientes, areas, user]);
+  }, [proyectos, tareas, documentos, usuarios, clientes, user]);
 
   // Lo que se ve en cada lugar, antes de buscar y ordenar
   const delLugar = useMemo(() => {
@@ -209,14 +188,13 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
     if (lugar === 'favoritos') return favoritos.map((id) => proyectos.find((p) => p.id === id)).filter(Boolean);
     if (lugar === 'archivados') return proyectos.filter(archivado);
     if (lugar === 'cliente') return proyectos.filter((p) => p.cliente_id === clienteId);
-    if (lugar === 'equipo') return vivos.filter((p) => p.area_id === areaId);
     if (lugar === 'compartidos') {
       return modoCompartidos === 'conmigo'
         ? vivos.filter((p) => p.usuario_id !== user?.id && info.get(p.id)?.tengoTareas)
         : vivos.filter((p) => p.usuario_id === user?.id && info.get(p.id)?.otros.length);
     }
     return vivos;
-  }, [lugar, proyectos, recientes, favoritos, modoCompartidos, info, user, clienteId, areaId]);
+  }, [lugar, proyectos, recientes, favoritos, modoCompartidos, info, user, clienteId]);
 
   // Columnas de la lista segun el lugar (como el explorador cambia columnas en Recientes o Compartidos)
   const columnas = useMemo(() => {
@@ -232,7 +210,7 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
       celda: (e) => <span className={styles[`entrega_${d(e).entrega.tipo}`]}>{d(e).entrega.texto}</span>,
     };
     const tareasCol = { clave: 'tareas', titulo: 'Tareas', ordenable: true, valor: (e) => d(e).total - d(e).hechas, celda: (e) => `${d(e).hechas}/${d(e).total}` };
-    const equipo = { clave: 'equipo', titulo: 'Equipo', celda: (e) => <Trabajan proyecto={e} datos={d(e)} /> };
+    const equipo = { clave: 'equipo', titulo: 'Equipo', celda: (e) => <Pila personas={d(e).equipo} /> };
     const modificado = { clave: 'modificado', titulo: 'Modificado', ordenable: true, valor: (e) => e.updated_at || '', celda: (e) => <span title={fechaCompleta(e.updated_at)}>{fechaRelativa(e.updated_at)}</span> };
     const abierto = { clave: 'abierto', titulo: 'Abierto', celda: (e) => <span title={fechaCompleta(recientes.get(e.id))}>{fechaRelativa(recientes.get(e.id))}</span> };
 
@@ -300,8 +278,8 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
       setProyectos((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...actualizado } : x)));
       setSeleccion(null);
       toast.success(mensaje);
-    } catch {
-      toast.error('No se pudo cambiar el proyecto.');
+    } catch (err) {
+      toast.error(mensajeError(err, 'No se pudo cambiar el proyecto.'));
     }
   };
   const archivar = (p) => cambiarEstado(p, 'completado', `«${p.nombre}» archivado como completado`);
@@ -309,8 +287,8 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
 
   const abrirModalCrear = () => setModal({ clienteInicial: clienteId || '' });
   const abrirModalEditar = (proyecto) => setModal({ proyecto });
-  // Eliminar para siempre: solo quien lo creo o un administrador
-  const puedeEliminar = (p) => p.usuario_id === user?.id || esAdministrador;
+  // Eliminar para siempre: solo un gerente
+  const puedeEliminar = () => esAdministrador;
 
   /* ---------- Piezas del explorador ---------- */
   const icono = (p, size) => (
@@ -354,7 +332,7 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
         <div className={piezas.infoCabecera}>
           <IconoProyecto proyecto={p} salud={d.salud} apagado={archivado(p)} size={72} />
           <h2>{p.nombre}</h2>
-          <span className={piezas.subtitulo}>{[d.cliente?.nombre || 'Sin cliente', d.area?.nombre].filter(Boolean).join(' · ')}</span>
+          <span className={piezas.subtitulo}>{d.cliente?.nombre || 'Sin cliente'}</span>
           <b className={styles.salud} style={{ color: SALUD[d.salud].color }}>
             <i style={{ background: SALUD[d.salud].color }} />
             {archivado(p) ? NOMBRE_ESTADO[p.estado] : p.estado === 'pausado' ? 'Pausado' : SALUD[d.salud].texto}
@@ -365,7 +343,7 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
           <dt>Entrega</dt><dd className={styles[`entrega_${d.entrega.tipo}`]}>{d.entrega.texto}</dd>
           <dt>Tareas</dt><dd>{d.hechas} de {d.total} hechas</dd>
           <dt>Archivos</dt><dd>{d.documentos}</dd>
-          <dt>Equipo</dt><dd><Trabajan proyecto={p} datos={d} /></dd>
+          <dt>Equipo</dt><dd><Pila personas={d.equipo} /></dd>
           {d.responsable && <><dt>Responsable</dt><dd>{d.responsable.nombre}</dd></>}
           <dt>Modificado</dt><dd title={fechaCompleta(p.updated_at)}>{fechaRelativa(p.updated_at)}</dd>
           {recientes.has(p.id) && <><dt>Abierto</dt><dd>{fechaRelativa(recientes.get(p.id))}</dd></>}
@@ -430,7 +408,7 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
   const claveVacio = lugar === 'compartidos' ? modoCompartidos : lugar;
   const [vacioTitulo, vacioTexto] = busqueda || soloSalud
     ? ['Sin resultados', 'Nada coincide con la búsqueda o el filtro.']
-    : VACIOS[claveVacio];
+    : VACIOS[!esAdministrador && ['todos', 'cliente'].includes(claveVacio) ? 'sinAsignar' : claveVacio];
 
   return (
     <>
@@ -462,7 +440,7 @@ const Proyectos = ({ coleccion = null, clienteId = null, areaId = null }) => {
         vacio={<><b>{vacioTitulo}</b>{vacioTexto}</>}
         busqueda={busqueda}
         onBusqueda={setBusqueda}
-        onNuevo={lugar === 'archivados' ? undefined : abrirModalCrear}
+        onNuevo={lugar === 'archivados' || !esAdministrador ? undefined : abrirModalCrear}
         estado={`${elementos.length} ${elementos.length === 1 ? 'proyecto' : 'proyectos'}`}
         cargando={loading}
       />

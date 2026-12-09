@@ -222,12 +222,12 @@ class DocumentoController(Controller):
 
     @delete("/{documento_id:int}/bloqueo")
     async def desbloquear(self, request: Request, db_session: AsyncSession, documento_id: int) -> None:
-        """Lo desbloquea quien lo bloqueo o un administrador."""
+        """Lo desbloquea quien lo bloqueo o un gerente."""
         await requerir_seccion(db_session, request, "documentos")
         documento = await _documento_visible(db_session, request, documento_id)
         bloqueador = bloqueo_vigente(documento)
         if bloqueador and bloqueador != int(request.user["id"]) and not await es_admin(db_session, request):
-            raise PermissionDeniedException(detail="Solo quien lo bloqueó o un administrador puede desbloquearlo")
+            raise PermissionDeniedException(detail="Solo quien lo bloqueó o un gerente puede desbloquearlo")
         await bloquear(db_session, documento, None)
 
     @put("/{documento_id:int}/etiquetas")
@@ -253,7 +253,7 @@ class DocumentoController(Controller):
     async def actualizar_acceso(
         self, request: Request, db_session: AsyncSession, documento_id: int, data: DocumentoAcceso
     ) -> DocumentoAcceso:
-        """Solo un administrador puede restringir un documento o elegir con quien compartirlo."""
+        """Solo un gerente puede restringir un documento o elegir con quien compartirlo."""
         await requerir_admin(db_session, request)
         documento = await obtener_documento(db_session, documento_id)
         if not documento:

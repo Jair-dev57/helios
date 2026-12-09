@@ -51,14 +51,14 @@ class PapeleraController(Controller):
 
     @delete("/{tipo:str}/{elemento_id:int}")
     async def eliminar(self, request: Request, db_session: AsyncSession, tipo: TipoElemento, elemento_id: int) -> None:
-        """Eliminar para siempre: solo administradores."""
+        """Eliminar para siempre: solo gerentes."""
         await requerir_admin(db_session, request)
         elemento = await _elemento_visible(db_session, request, tipo, elemento_id)
         await eliminar_definitivamente(db_session, elemento, id_usuario(request))
 
     @post("/vaciar", status_code=200)
     async def vaciar(self, request: Request, db_session: AsyncSession, proyecto_id: int) -> PapeleraVaciada:
-        """Eliminar para siempre todo lo de la papelera del proyecto: solo administradores."""
+        """Eliminar para siempre todo lo de la papelera del proyecto: solo gerentes."""
         await requerir_admin(db_session, request)
         await requerir_acceso(db_session, request, proyecto_id)
         return PapeleraVaciada(elementos=await vaciar(db_session, proyecto_id, id_usuario(request)))

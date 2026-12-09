@@ -23,11 +23,13 @@ export const obtenerActividad = async ({
 };
 
 // Columna lateral de Actividad: ultimos 7 dias por dia y por accion, y personas y proyectos del ultimo mes
-export const obtenerResumenActividad = async ({ tipo, soloMias = false, usuarioId, proyectoId } = {}) => {
+export const obtenerResumenActividad = async ({ tipo, soloMias = false, usuarioId, proyectoId, desde, hasta } = {}) => {
   const params = { solo_mias: soloMias, zona: Intl.DateTimeFormat().resolvedOptions().timeZone };
   if (tipo) params.tipo = tipo;
   if (usuarioId) params.usuario_id = usuarioId;
   if (proyectoId) params.proyecto_id = proyectoId;
+  if (desde) params.desde = desde.toISOString();
+  if (hasta) params.hasta = hasta.toISOString();
   const { data } = await client.get('/historial/actividad/resumen', { params });
   return data;
 };

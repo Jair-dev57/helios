@@ -18,7 +18,7 @@ function diasRestantes(expira) {
 const nombreCompleto = (e) => nombreArchivo(e.nombre, e.extension);
 
 /**
- * Lo borrado del proyecto. Cualquiera puede restaurar; eliminar para siempre y vaciar, solo administradores.
+ * Lo borrado del proyecto. Cualquiera puede restaurar; eliminar para siempre y vaciar, solo gerentes.
  * onCambio: algo salio o volvio de la papelera (recargar arbol y contador). onAbrir(carpetaId): ir a donde quedo.
  */
 export default function Papelera({ proyectoId, esAdministrador, onCambio, onAbrir }) {

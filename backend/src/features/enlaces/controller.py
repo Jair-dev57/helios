@@ -50,6 +50,13 @@ class EnlaceController(Controller):
         await requerir_seccion(db_session, request, "documentos")
         if (documento_id is None) == (carpeta_id is None):
             raise ValidationException(detail="Indica documento_id o carpeta_id")
+        if documento_id is not None:
+            await _documento_visible(db_session, request, documento_id)
+        else:
+            carpeta = await obtener_carpeta(db_session, carpeta_id)
+            if not carpeta:
+                raise NotFoundException(detail="Carpeta no encontrada")
+            await requerir_acceso(db_session, request, carpeta.proyecto_id)
         return [EnlaceRespuesta(**e) for e in await services.listar(db_session, documento_id, carpeta_id)]
 
     @get("/global")
@@ -109,6 +116,7 @@ class EnlaceController(Controller):
         enlace = await services.obtener(db_session, enlace_id)
         if not enlace:
             raise NotFoundException(detail="Enlace no encontrado")
+        await requerir_acceso(db_session, request, enlace.proyecto_id)
         await services.eliminar(db_session, enlace)
 
 

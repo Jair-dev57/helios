@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../hooks/useAuth';
+import { mensajeError } from '../../api/client';
 import {
   ArrowUpRight, Info, Plus, Pencil, Power, PowerOff, Mail, Phone, MessageCircle, Copy,
 } from 'lucide-react';
@@ -31,6 +33,7 @@ const enlaceWhatsApp = (telefono) => {
  * (/proyectos/clientes/:id). El panel de informacion es la ficha del cliente.
  */
 const Clientes = () => {
+  const { esAdministrador } = useAuth();
   const navigate = useNavigate();
   const [clientes, setClientes] = useState([]);
   const [proyectos, setProyectos] = useState([]);
@@ -211,8 +214,8 @@ const Clientes = () => {
       setSeleccion(null);
       cargarDatos();
       toast.success(cliente.activo ? 'Cliente desactivado' : 'Cliente activado');
-    } catch {
-      toast.error('No se pudo actualizar el cliente');
+    } catch (err) {
+      toast.error(mensajeError(err, 'No se pudo actualizar el cliente'));
     }
   };
 
@@ -221,12 +224,14 @@ const Clientes = () => {
     { texto: 'Abrir', Icono: ArrowUpRight, accion: () => abrir(c), atajo: 'Enter' },
     { texto: 'Obtener información', Icono: Info, accion: () => { setSeleccion(c.id); cambiarPanel('si'); }, atajo: 'Ctrl+I' },
     null,
-    { texto: 'Nuevo proyecto para este cliente', Icono: Plus, accion: () => nuevoProyecto(c) },
-    { texto: 'Editar…', Icono: Pencil, accion: () => abrirModalEditar(c) },
-    null,
-    c.activo
-      ? { texto: 'Desactivar', Icono: PowerOff, accion: () => alternarActivo(c) }
-      : { texto: 'Activar', Icono: Power, accion: () => alternarActivo(c) },
+    ...(esAdministrador && c.activo ? [{ texto: 'Nuevo proyecto para este cliente', Icono: Plus, accion: () => nuevoProyecto(c) }] : []),
+    ...(esAdministrador ? [
+      { texto: 'Editar…', Icono: Pencil, accion: () => abrirModalEditar(c) },
+      null,
+      c.activo
+        ? { texto: 'Desactivar', Icono: PowerOff, accion: () => alternarActivo(c) }
+        : { texto: 'Activar', Icono: Power, accion: () => alternarActivo(c) },
+    ] : []),
   ];
 
   const panelInfo = (c) => {
@@ -282,8 +287,8 @@ const Clientes = () => {
 
         <div className={styles.botones}>
           <button type="button" className={styles.primario} onClick={() => abrir(c)}><ArrowUpRight size={14} /> Abrir</button>
-          <button type="button" onClick={() => nuevoProyecto(c)}><Plus size={14} /> Proyecto</button>
-          <button type="button" onClick={() => abrirModalEditar(c)}><Pencil size={14} /> Editar</button>
+          {esAdministrador && c.activo && <button type="button" onClick={() => nuevoProyecto(c)}><Plus size={14} /> Proyecto</button>}
+          {esAdministrador && <button type="button" onClick={() => abrirModalEditar(c)}><Pencil size={14} /> Editar</button>}
         </div>
       </>
     );
@@ -302,7 +307,7 @@ const Clientes = () => {
   const [vacioTitulo, vacioTexto] = busqueda
     ? ['Sin resultados', `Nada coincide con «${busqueda}».`]
     : filtro === 'activos'
-      ? ['Aún no hay clientes', 'Crea el primero con «Nuevo».']
+      ? ['Aún no hay clientes', esAdministrador ? 'Crea el primero con «Nuevo».' : 'Verás aquí los clientes de tus proyectos.']
       : ['No hay clientes inactivos', ''];
 
   return (
@@ -331,7 +336,7 @@ const Clientes = () => {
         vacio={<><b>{vacioTitulo}</b>{vacioTexto}</>}
         busqueda={busqueda}
         onBusqueda={setBusqueda}
-        onNuevo={abrirModalCrear}
+        onNuevo={esAdministrador ? abrirModalCrear : undefined}
         estado={`${elementos.length} ${elementos.length === 1 ? 'cliente' : 'clientes'}`}
         cargando={loading}
       />

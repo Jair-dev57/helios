@@ -3,8 +3,10 @@ from litestar import Controller, get, post, put, delete, Request
 from litestar.exceptions import NotFoundException, PermissionDeniedException, ValidationException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.core.permisos import es_admin, requerir_seccion, id_usuario
-from src.features.espacios.services import ocultos_para, proyectos_sin_acceso, requerir_acceso
+from src.features.clientes.models import ClienteModel
+from src.features.clientes.services import ESTADOS_CERRADOS
+from src.core.permisos import es_admin, requerir_admin, requerir_seccion, id_usuario
+from src.features.espacios.services import proyectos_sin_acceso, requerir_acceso
 from src.features.proyectos.models import ProyectoModel
 from src.features.proyectos.schemas import Asignable, ProyectoCrear, ProyectoActualizar, ProyectoRespuesta
 from src.features.proyectos.services import (
@@ -28,9 +30,11 @@ async def _respuestas(db: AsyncSession, proyectos: list[ProyectoModel]) -> list[
     return respuestas
 
 
-def _validar_acceso(acceso: str, area_id: int | None) -> None:
-    if acceso == "equipo" and not area_id:
-        raise ValidationException(detail="Elige el equipo que puede ver el proyecto")
+async def _validar_cliente(db: AsyncSession, cliente_id: int | None, estado: str) -> None:
+    """Un cliente desactivado no recibe proyectos nuevos ni puede tener proyectos en curso."""
+    cliente = await db.get(ClienteModel, cliente_id) if cliente_id else None
+    if cliente and not cliente.activo and estado not in ESTADOS_CERRADOS:
+        raise ValidationException(detail=f"El cliente «{cliente.nombre}» está desactivado: actívalo primero")
 
 
 async def _solo_proyectos(db: AsyncSession, proyecto_id: int) -> None:
@@ -38,16 +42,6 @@ async def _solo_proyectos(db: AsyncSession, proyecto_id: int) -> None:
     proyecto = await obtener_proyecto(db, proyecto_id)
     if proyecto and proyecto.tipo != "proyecto":
         raise NotFoundException(detail="Proyecto no encontrado")
-
-
-async def _validar_area(db: AsyncSession, request: Request, area_id: int | None) -> None:
-    """El area de un proyecto debe ser un espacio de tipo 'equipo' que el usuario pueda ver."""
-    if not area_id:
-        return
-    area = await obtener_proyecto(db, area_id)
-    if not area or area.tipo != "equipo":
-        raise ValidationException(detail="Área no válida")
-    await requerir_acceso(db, request, area_id)
 
 
 class ProyectoController(Controller):
@@ -73,29 +67,27 @@ class ProyectoController(Controller):
 
     @get("/{proyecto_id:int}/asignables")
     async def asignables(self, request: Request, db_session: AsyncSession, proyecto_id: int) -> list[Asignable]:
-        """Personas a las que se les pueden asignar tareas del proyecto: las activas que pueden verlo."""
+        """Personas a las que se les pueden asignar tareas del proyecto: las activas que estan en el."""
         from src.features.auth.models import UsuarioModel
 
         await requerir_seccion(db_session, request, "proyectos")
         await _solo_proyectos(db_session, proyecto_id)
         await requerir_acceso(db_session, request, proyecto_id)
+        miembros = (await miembros_de(db_session, [proyecto_id]))[proyecto_id]
         filas = (await db_session.execute(
-            select(UsuarioModel).where(UsuarioModel.activo.is_(True)).order_by(UsuarioModel.nombre)
+            select(UsuarioModel).where(UsuarioModel.activo.is_(True), UsuarioModel.id.in_(miembros))
+            .order_by(UsuarioModel.nombre)
         )).scalars().all()
-        return [
-            Asignable(id=u.id, nombre=u.nombre, avatar_url=u.avatar_url)
-            for u in filas
-            if proyecto_id not in await ocultos_para(db_session, u.id, u.es_administrador)
-        ]
+        return [Asignable(id=u.id, nombre=u.nombre, avatar_url=u.avatar_url) for u in filas]
 
     @post()
     async def crear(self, request: Request, db_session: AsyncSession, data: ProyectoCrear) -> ProyectoRespuesta:
-        await requerir_seccion(db_session, request, "proyectos")
-        await _validar_area(db_session, request, data.area_id)
-        _validar_acceso(data.acceso, data.area_id)
+        """Solo un gerente crea proyectos."""
+        await requerir_admin(db_session, request)
         usuario_id = id_usuario(request)
-        # Quien lo crea es su dueño (siempre lo ve), sin importar lo que mande el cliente
+        # El responsable es quien lo crea, sin importar lo que mande el cliente
         data.usuario_id = usuario_id
+        await _validar_cliente(db_session, data.cliente_id, data.estado)
         proyecto = await crear_proyecto(db_session, data, usuario_id)
         return (await _respuestas(db_session, [proyecto]))[0]
 
@@ -107,18 +99,18 @@ class ProyectoController(Controller):
         actual = await obtener_proyecto(db_session, proyecto_id)
         if not actual:
             raise NotFoundException(detail="Proyecto no encontrado")
-        if data.area_id is not msgspec.UNSET:
-            await _validar_area(db_session, request, data.area_id)
         usuario_id = id_usuario(request)
-        # Quien lo ve lo decide quien lo creo (o un administrador); el dueño no cambia al editar
-        cambia_acceso = data.acceso not in (None, actual.acceso) or (
-            data.miembro_ids is not None
-            and set(data.miembro_ids) != set((await miembros_de(db_session, [proyecto_id]))[proyecto_id])
+        # Quien esta en el proyecto lo decide un gerente
+        cambia_personas = data.miembro_ids is not None and set(data.miembro_ids) != set(
+            (await miembros_de(db_session, [proyecto_id]))[proyecto_id]
         )
-        if cambia_acceso and actual.usuario_id != usuario_id and not await es_admin(db_session, request):
-            raise PermissionDeniedException(detail="Solo quien creó el proyecto puede cambiar quién lo ve")
+        if cambia_personas and not await es_admin(db_session, request):
+            raise PermissionDeniedException(detail="Solo un gerente puede cambiar las personas del proyecto")
         data.usuario_id = None
-        _validar_acceso(data.acceso or actual.acceso, actual.area_id if data.area_id is msgspec.UNSET else data.area_id)
+        cliente_id, estado = data.cliente_id or actual.cliente_id, data.estado or actual.estado
+        # Solo al cambiar de cliente o de estado: editar lo demas no se bloquea
+        if (cliente_id, estado) != (actual.cliente_id, actual.estado):
+            await _validar_cliente(db_session, cliente_id, estado)
         proyecto = await actualizar_proyecto(db_session, proyecto_id, data, usuario_id)
         if not proyecto:
             raise NotFoundException(detail="Proyecto no encontrado")
@@ -134,14 +126,10 @@ class ProyectoController(Controller):
 
     @delete("/{proyecto_id:int}")
     async def eliminar(self, request: Request, db_session: AsyncSession, proyecto_id: int) -> None:
-        """Elimina para siempre el proyecto y todo lo que tiene. Solo quien lo creo o un administrador."""
-        await requerir_seccion(db_session, request, "proyectos")
+        """Elimina para siempre el proyecto y todo lo que tiene. Solo un gerente."""
+        await requerir_admin(db_session, request)
         await _solo_proyectos(db_session, proyecto_id)
-        await requerir_acceso(db_session, request, proyecto_id)
         usuario_id = id_usuario(request)
-        actual = await obtener_proyecto(db_session, proyecto_id)
-        if actual and actual.usuario_id != usuario_id and not await es_admin(db_session, request):
-            raise PermissionDeniedException(detail="Solo quien creó el proyecto puede eliminarlo")
         eliminado = await eliminar_proyecto(db_session, proyecto_id, usuario_id)
         if not eliminado:
             raise NotFoundException(detail="Proyecto no encontrado")

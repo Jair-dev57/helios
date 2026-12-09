@@ -13,14 +13,14 @@ const FORMATOS_IMAGEN = 'image/png,image/jpeg,image/webp';
 const TabPerfil = () => {
   const { user, actualizarUsuario } = useAuth();
   const inputFoto = useRef(null);
-  const [form, setForm] = useState({ nombre: '', username: '', telefono: '', cargo: '' });
+  const [form, setForm] = useState({ nombre: '', username: '', telefono: '' });
   const [guardando, setGuardando] = useState(false);
   const [subiendoFoto, setSubiendoFoto] = useState(false);
   const [claves, setClaves] = useState({ actual: '', nueva: '', confirmar: '' });
   const [cambiandoClave, setCambiandoClave] = useState(false);
 
   const llenarForm = (u) =>
-    setForm({ nombre: u.nombre || '', username: u.username || '', telefono: u.telefono || '', cargo: u.cargo || '' });
+    setForm({ nombre: u.nombre || '', username: u.username || '', telefono: u.telefono || '' });
 
   useEffect(() => {
     getMe()
@@ -100,11 +100,7 @@ const TabPerfil = () => {
             {user?.email}
           </span>
           <span className={`${shared.badge} ${shared['badge-neutral']}`}>
-            {user?.es_administrador
-              ? 'Administrador'
-              : user?.equipo_ids?.length
-                ? `${user.equipo_ids.length} ${user.equipo_ids.length === 1 ? 'equipo' : 'equipos'}`
-                : 'Sin equipo'}
+            {user?.es_administrador ? 'Gerente' : 'Desarrollador'}
           </span>
         </div>
         <div className={styles.cabeceraAcciones}>
@@ -157,15 +153,6 @@ const TabPerfil = () => {
                   type="tel"
                   value={form.telefono}
                   onChange={(e) => setForm({ ...form, telefono: e.target.value })}
-                />
-              </div>
-              <div className={shared.field}>
-                <label>Cargo</label>
-                <input
-                  type="text"
-                  value={form.cargo}
-                  onChange={(e) => setForm({ ...form, cargo: e.target.value })}
-                  placeholder="ej. Desarrollador backend"
                 />
               </div>
             </div>

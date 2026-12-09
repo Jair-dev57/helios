@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, NavLink, Outlet, Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { FileClock, LayoutDashboard, Folder, ListChecks, CalendarClock, Pencil, Globe, Users, UserPlus, Lock } from 'lucide-react';
+import { FileClock, LayoutDashboard, Folder, ListChecks, CalendarClock, Pencil, Users } from 'lucide-react';
 import { obtenerProyecto, actualizarProyecto } from '../../../api/proyectos';
 import { listarClientes } from '../../../api/clientes';
 import { rutaEspacio } from '../../../api/espacios';
+import { mensajeError } from '../../../api/client';
 import { registrarProyectoVisto } from '../../../api/favoritos';
 import PageContainer from '../../../components/ui/PageContainer';
 import PanelActividad from './PanelActividad';
@@ -18,12 +19,6 @@ import { ESTADOS_PROYECTO, NOMBRE_ESTADO, fechaCorta } from '../../../utils/form
 import styles from './ProyectoLayout.module.css';
 
 // Quien ve el proyecto, para la cabecera
-const ACCESO = {
-  todos: { texto: 'Toda la empresa', Icono: Globe },
-  equipo: { texto: 'Un equipo', Icono: Users },
-  personas: { texto: 'Personas elegidas', Icono: UserPlus },
-  solo: { texto: 'Solo tú', Icono: Lock },
-};
 
 const PESTANAS = [
   { to: '', nombre: 'Resumen', Icono: LayoutDashboard, end: true },
@@ -40,7 +35,7 @@ export default function ProyectoLayout() {
   const [drawerAbierto, setDrawerAbierto] = useState(false);
   const [editando, setEditando] = useState(false);
   const [eliminando, setEliminando] = useState(false);
-  const { user, esAdministrador } = useAuth();
+  const { esAdministrador } = useAuth();
   const navigate = useNavigate();
   const { search } = useLocation();
 
@@ -73,8 +68,8 @@ export default function ProyectoLayout() {
     try {
       const actualizado = await actualizarProyecto(id, { estado: nuevoEstado });
       setProyecto(actualizado);
-    } catch {
-      alert('No se pudo cambiar el estado.');
+    } catch (err) {
+      alert(mensajeError(err, 'No se pudo cambiar el estado.'));
     }
   };
 
@@ -83,7 +78,7 @@ export default function ProyectoLayout() {
   if (!proyecto) return null;
   // Un espacio de archivos (Mis archivos o de equipo) tiene su propia ruta; se conserva ?doc=…
   if (proyecto.tipo && proyecto.tipo !== 'proyecto') return <Navigate to={`${rutaEspacio(proyecto)}${search}`} replace />;
-  const acceso = ACCESO[proyecto.acceso];
+  const personas = proyecto.miembro_ids?.length || 0;
 
   return (
     <PageContainer wide>
@@ -106,11 +101,9 @@ export default function ProyectoLayout() {
             {proyecto.fecha_vencimiento && (
               <span className={cabecera.dato}><CalendarClock size={14} />Entrega {fechaCorta(proyecto.fecha_vencimiento)}</span>
             )}
-            {acceso && (
-              <button type="button" className={cabecera.dato} onClick={() => setEditando(true)} title="Quién puede ver el proyecto">
-                <acceso.Icono size={14} />{acceso.texto}
-              </button>
-            )}
+            <button type="button" className={cabecera.dato} onClick={() => setEditando(true)} title="Personas del proyecto">
+              <Users size={14} />{personas === 1 ? '1 persona' : `${personas} personas`}
+            </button>
           </div>
         </div>
         <div className={cabecera.headerAcciones}>
@@ -153,7 +146,7 @@ export default function ProyectoLayout() {
           proyecto={proyecto}
           onClose={() => setEditando(false)}
           onGuardado={() => { setEditando(false); cargar(); }}
-          onEliminar={proyecto.usuario_id === user?.id || esAdministrador ? () => { setEditando(false); setEliminando(true); } : undefined}
+          onEliminar={esAdministrador ? () => { setEditando(false); setEliminando(true); } : undefined}
         />
       )}
       {eliminando && (

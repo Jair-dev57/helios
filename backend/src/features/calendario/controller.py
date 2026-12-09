@@ -23,12 +23,12 @@ class CalendarioController(Controller):
     ) -> list[EventoCalendario]:
         """Tareas que vencen y entregas de proyectos entre desde y hasta (incluidos).
 
-        Las tareas de todo el equipo solo se ven con la seccion «tareas»; sin ella, solo las propias.
+        Las tareas de todo el equipo solo se ven con la seccion «actividad» (gerente); sin ella, solo las propias.
         """
         await requerir_seccion(db_session, request, "calendario")
         if hasta < desde or (hasta - desde).days > MAX_DIAS:
             raise ValidationException(detail=f"El rango debe ir de menor a mayor y tener máximo {MAX_DIAS} días")
-        if not solo_mias and "tareas" not in await secciones_de(db_session, id_usuario(request)):
+        if not solo_mias and "actividad" not in await secciones_de(db_session, id_usuario(request)):
             solo_mias = True
         datos = await services.eventos(db_session, desde, hasta, id_usuario(request), solo_mias)
         sin_acceso = await proyectos_sin_acceso(db_session, request)

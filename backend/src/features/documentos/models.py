@@ -20,7 +20,7 @@ class DocumentoModel(Base):
     version_actual: Mapped[int] = mapped_column(Integer, default=1)
     # SHA-256 del archivo de la version actual: detecta si un archivo cambio (subidas repetidas, sincronizacion)
     hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    # Restringido: solo lo ven los administradores y los usuarios de documento_accesos
+    # Restringido: solo lo ven los gerentes y los usuarios de documento_accesos
     restringido: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # Papelera: al borrar se marca con la fecha y un lote comun a todo lo borrado a la vez (una carpeta y su
     # contenido); se restaura o se elimina definitivamente por lote
@@ -43,7 +43,7 @@ class DocumentoModel(Base):
 
 
 class DocumentoAccesoModel(Base):
-    """Usuarios (no administradores) que pueden ver un documento restringido."""
+    """Usuarios (no gerentes) que pueden ver un documento restringido."""
     __tablename__ = "documento_accesos"
     __table_args__ = (UniqueConstraint("documento_id", "usuario_id", name="documento_accesos_documento_usuario_key"),)
 

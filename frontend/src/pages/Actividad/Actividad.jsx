@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { FileText, ListTodo, FolderKanban, Folder, Search, X } from 'lucide-react';
 import { obtenerActividad, obtenerResumenActividad, enlaceEvento } from '../../api/historial';
 import PageContainer from '../../components/ui/PageContainer';
 import Avatar from '../../components/ui/Avatar';
-import { fechaCompleta, plural } from '../../utils/formato';
+import { fechaCompleta, plural, abrirCalendario, normalizarFecha } from '../../utils/formato';
+import { listarUsuarios } from '../../api/usuarios';
 import { useAuth } from '../../hooks/useAuth';
 import { useVistaGuardada } from '../../hooks/useVistaGuardada';
 import listado from '../../styles/listado.module.css';
@@ -260,11 +261,17 @@ function ListaFiltro({ titulo, filas, activo, onElegir, render }) {
 }
 
 export default function Actividad() {
-  const { user } = useAuth();
+  const { user, tieneSeccion } = useAuth();
+  // Lo de todo el equipo es del gerente; el resto ve solo lo suyo
+  const conEquipo = tieneSeccion('actividad');
   const [tipo, setTipo] = useState('');
   const [alcance, setAlcance] = useVistaGuardada('actividad.alcance', ['todos', 'mias'], 'todos');
   const [persona, setPersona] = useState(null);
   const [proyecto, setProyecto] = useState(null);
+  // Rango de fechas, ambos dias incluidos ('AAAA-MM-DD' o vacio)
+  const [fechaDesde, setFechaDesde] = useState('');
+  const [fechaHasta, setFechaHasta] = useState('');
+  const [usuarios, setUsuarios] = useState([]);
   const [texto, setTexto] = useState('');
   const [buscar, setBuscar] = useState('');
   const [eventos, setEventos] = useState(null);
@@ -272,8 +279,20 @@ export default function Actividad() {
   const [hayMas, setHayMas] = useState(false);
   const [cargandoMas, setCargandoMas] = useState(false);
 
-  const soloMias = alcance === 'mias';
+  const soloMias = !conEquipo || alcance === 'mias';
   const usuarioId = soloMias ? undefined : persona || undefined;
+
+  const [desde, hasta] = useMemo(() => {
+    const inicioDe = (valor) => (valor ? new Date(`${normalizarFecha(valor)}T00:00:00`) : undefined);
+    const fin = inicioDe(fechaHasta);
+    fin?.setDate(fin.getDate() + 1);
+    return [inicioDe(fechaDesde), fin];
+  }, [fechaDesde, fechaHasta]);
+  const conRango = !!(desde || hasta);
+
+  useEffect(() => {
+    if (conEquipo) listarUsuarios().then(setUsuarios).catch(() => {});
+  }, [conEquipo]);
 
   // La busqueda espera a que se deje de escribir
   useEffect(() => {
@@ -283,9 +302,9 @@ export default function Actividad() {
 
   const pedir = useCallback(
     (antesDe) => obtenerActividad({
-      tipo, soloMias, usuarioId, proyectoId: proyecto || undefined, buscar, antesDe, limite: POR_PAGINA,
+      tipo, soloMias, usuarioId, proyectoId: proyecto || undefined, buscar, desde, hasta, antesDe, limite: POR_PAGINA,
     }),
-    [tipo, soloMias, usuarioId, proyecto, buscar],
+    [tipo, soloMias, usuarioId, proyecto, buscar, desde, hasta],
   );
 
   useEffect(() => {
@@ -307,11 +326,11 @@ export default function Actividad() {
 
   useEffect(() => {
     let cancelado = false;
-    obtenerResumenActividad({ tipo, soloMias, usuarioId, proyectoId: proyecto || undefined })
+    obtenerResumenActividad({ tipo, soloMias, usuarioId, proyectoId: proyecto || undefined, desde, hasta })
       .then((r) => !cancelado && setResumen(r))
       .catch(() => !cancelado && setResumen(null));
     return () => { cancelado = true; };
-  }, [tipo, soloMias, usuarioId, proyecto]);
+  }, [tipo, soloMias, usuarioId, proyecto, desde, hasta]);
 
   const cargarMas = async () => {
     setCargandoMas(true);
@@ -326,9 +345,18 @@ export default function Actividad() {
     }
   };
 
-  const nombrePersona = resumen?.personas.find((p) => p.usuario_id === persona)?.nombre;
   const nombreProyecto = resumen?.proyectos.find((p) => p.proyecto_id === proyecto)?.nombre;
-  const hayFiltros = tipo || (!soloMias && persona) || proyecto || buscar;
+  const hayFiltros = tipo || (!soloMias && persona) || proyecto || buscar || conRango;
+  const periodo = conRango ? 'en el rango' : '30 días';
+  const limpiar = () => {
+    setTipo('');
+    setPersona(null);
+    setProyecto(null);
+    setTexto('');
+    setBuscar('');
+    setFechaDesde('');
+    setFechaHasta('');
+  };
 
   return (
     <PageContainer wide>
@@ -348,10 +376,12 @@ export default function Actividad() {
               aria-label="Buscar en la actividad"
             />
           </label>
-          <div className={listado.pestanas} role="group" aria-label="De quién">
-            <button type="button" aria-pressed={!soloMias} onClick={() => setAlcance('todos')}>Todo el equipo</button>
-            <button type="button" aria-pressed={soloMias} onClick={() => setAlcance('mias')}>Solo lo mío</button>
-          </div>
+          {conEquipo && (
+            <div className={listado.pestanas} role="group" aria-label="De quién">
+              <button type="button" aria-pressed={!soloMias} onClick={() => setAlcance('todos')}>Todo el equipo</button>
+              <button type="button" aria-pressed={soloMias} onClick={() => setAlcance('mias')}>Solo lo mío</button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -363,14 +393,39 @@ export default function Actividad() {
                 <button key={id || 'todo'} type="button" aria-pressed={tipo === id} onClick={() => setTipo(id)}>{nombre}</button>
               ))}
             </div>
-            {!soloMias && persona && nombrePersona && (
-              <button type="button" className={styles.chipFiltro} onClick={() => setPersona(null)}>
-                {persona === user?.id ? 'Tú' : nombrePersona} <X size={14} />
-              </button>
+            {!soloMias && (
+              <select
+                className={styles.campoFiltro}
+                value={persona || ''}
+                onChange={(e) => setPersona(Number(e.target.value) || null)}
+                aria-label="Persona"
+              >
+                <option value="">Todas las personas</option>
+                {usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}{u.id === user?.id ? ' (tú)' : ''}</option>)}
+              </select>
             )}
+            {[['Desde', fechaDesde, setFechaDesde, { max: fechaHasta || undefined }],
+              ['Hasta', fechaHasta, setFechaHasta, { min: fechaDesde || undefined }]].map(([rotulo, valor, cambiar, limite]) => (
+              <label key={rotulo} className={styles.campoFiltro}>
+                {rotulo}
+                <input
+                  type="date"
+                  value={valor}
+                  {...limite}
+                  onClick={abrirCalendario}
+                  onChange={(e) => cambiar(e.target.value)}
+                  onBlur={(e) => cambiar(normalizarFecha(e.target.value))}
+                />
+              </label>
+            ))}
             {proyecto && nombreProyecto && (
               <button type="button" className={styles.chipFiltro} onClick={() => setProyecto(null)}>
                 {nombreProyecto} <X size={14} />
+              </button>
+            )}
+            {hayFiltros && (
+              <button type="button" className={styles.chipFiltro} onClick={limpiar}>
+                Limpiar filtros <X size={14} />
               </button>
             )}
           </div>
@@ -412,10 +467,10 @@ export default function Actividad() {
 
         {resumen && (
           <aside className={styles.lateral}>
-            <Resumen resumen={resumen} />
+            {!conRango && <Resumen resumen={resumen} />}
             {!soloMias && (
               <ListaFiltro
-                titulo="Personas · 30 días"
+                titulo={`Personas · ${periodo}`}
                 filas={resumen.personas.map((p) => ({ ...p, id: p.usuario_id }))}
                 activo={persona}
                 onElegir={setPersona}
@@ -428,7 +483,7 @@ export default function Actividad() {
               />
             )}
             <ListaFiltro
-              titulo="Proyectos · 30 días"
+              titulo={`Proyectos · ${periodo}`}
               filas={resumen.proyectos.map((p) => ({ ...p, id: p.proyecto_id }))}
               activo={proyecto}
               onElegir={setProyecto}

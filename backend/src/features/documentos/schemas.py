@@ -63,7 +63,7 @@ class DocumentoEtiquetas(Struct):
 
 
 class DocumentoAcceso(Struct):
-    """Visibilidad de un documento: restringido solo lo ven los administradores y usuario_ids."""
+    """Visibilidad de un documento: restringido solo lo ven los gerentes y usuario_ids."""
     restringido: bool
     usuario_ids: list[int] = []
 

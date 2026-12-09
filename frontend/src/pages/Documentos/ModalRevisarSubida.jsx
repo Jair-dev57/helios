@@ -123,7 +123,7 @@ export default function ModalRevisarSubida({ revision, rutaDestino, puedeRestrin
           {puedeRestringir ? (
             <label className={styles.restringir}>
               <input type="checkbox" checked={restringir} onChange={(e) => setRestringir(e.target.checked)} />
-              Restringir los archivos nuevos (solo el administrador decide quién los ve)
+              Restringir los archivos nuevos (solo un gerente decide quién los ve)
             </label>
           ) : <span />}
           <button className={shared.btnSecondary} onClick={onCancelar}>Cancelar</button>

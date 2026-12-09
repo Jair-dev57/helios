@@ -457,9 +457,7 @@
 }
 
 .accion small,
-.accionPeligro small,
-.permiso small,
-.permisoBloqueado small {
+.accionPeligro small {
   display: block;
   font-size: 0.78rem;
   color: var(--text-muted);
@@ -507,222 +505,7 @@
   margin: 0;
 }
 
-/* ===== Pestaña Roles y permisos ===== */
-.rolesLayout {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-}
-
-@media (max-width: 800px) {
-  .rolesLayout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.listaRoles {
-  padding: var(--space-2);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.itemRol,
-.itemRolActivo {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.9rem;
-  text-align: left;
-  cursor: pointer;
-}
-
-.itemRol:hover {
-  background: var(--bg-surface-alt);
-  color: var(--text-primary);
-}
-
-.itemRolActivo {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--text-primary);
-}
-
-.itemRolNombre {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-transform: capitalize;
-}
-
-.itemRolCuenta {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.nuevoRol {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-  padding: 0.55rem;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.nuevoRol:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.panelRol {
-  min-width: 0;
-}
-
-.rolCabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.rolNombre {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 500;
-  text-transform: capitalize;
-}
-
-.rolCabecera > :last-child {
-  margin-left: auto;
-}
-
-.grupoPermisos {
-  margin-bottom: var(--space-5);
-}
-
-.permisos {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--space-2);
-}
-
-.permiso,
-.permisoBloqueado {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 0.65rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-
-.permiso > span:nth-child(2),
-.permisoBloqueado > span:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-
-.permisoBloqueado {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.permisoIcono {
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-
-.interruptor {
-  position: relative;
-  width: 36px;
-  height: 20px;
-  flex-shrink: 0;
-}
-
-.interruptor input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.interruptor input:disabled {
-  cursor: default;
-}
-
-.interruptor span {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-full);
-  background: var(--border-strong);
-  transition: background var(--transition);
-  pointer-events: none;
-}
-
-.interruptor span::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-full);
-  background: var(--bg-surface);
-  transition: transform var(--transition);
-}
-
-.interruptor input:checked + span {
-  background: var(--accent);
-}
-
-.interruptor input:checked + span::after {
-  transform: translateX(16px);
-}
-
-.interruptor input:focus-visible + span {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.barraGuardar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.barraGuardar > span {
-  margin-right: auto;
-}
-
-/* ===== Personas y Equipos: etiquetas de equipo, administrador y sin equipo ===== */
+/* ===== Personas: rol (gerente o desarrollador) ===== */
 .etiquetas {
   display: flex;
   flex-wrap: wrap;
@@ -730,9 +513,8 @@
   gap: 6px;
 }
 
-.etiquetaEquipo,
-.etiquetaAdmin,
-.etiquetaSinEquipo {
+.etiquetaGerente,
+.etiquetaDesarrollador {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -743,183 +525,66 @@
   white-space: nowrap;
 }
 
-.etiquetaEquipo {
-  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
-  background: color-mix(in srgb, var(--c) 15%, transparent);
-  color: var(--text-primary);
-}
-
-.etiquetaEquipo i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--c);
-}
-
-.etiquetaAdmin {
+.etiquetaGerente {
   background: var(--accent-soft);
   color: var(--accent);
 }
 
-.etiquetaSinEquipo {
-  border: 1px dashed var(--border-strong);
+.etiquetaDesarrollador {
+  border: 1px solid var(--border-strong);
   color: var(--text-secondary);
 }
 
-.interruptorFila {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 0.7rem 0.8rem;
-  margin-bottom: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.interruptorFila > span:first-child {
-  flex: 1;
-}
-
-.interruptorFila small {
-  display: block;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-.opcionesEquipo {
+.opcionesRol {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.opcionEquipo {
+.opcionRol {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 0.55rem 0.75rem;
+  padding: 0.6rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: none;
   color: var(--text-primary);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   text-align: left;
   cursor: pointer;
 }
 
-.opcionEquipo:hover:not(:disabled) {
+.opcionRol:hover:not(:disabled) {
   border-color: var(--border-strong);
 }
 
-.opcionEquipo[aria-checked='true'] {
+.opcionRol[aria-checked='true'] {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
 
-.opcionEquipo:disabled {
-  opacity: 0.5;
+.opcionRol:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-.casilla {
-  width: 18px;
-  height: 18px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  border: 1.5px solid var(--border-strong);
-  border-radius: 5px;
-}
-
-.opcionEquipo[aria-checked='true'] .casilla {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--bg-surface);
-}
-
-.puntoEquipo,
-.puntoEquipoLista {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  border-radius: 3px;
-}
-
-.puntoEquipoGrande {
+.circulo {
   width: 16px;
   height: 16px;
-  border-radius: 5px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
 }
 
-.nombreEquipo {
-  flex: 1;
-  min-width: 0;
+.opcionRol[aria-checked='true'] .circulo {
+  border: 5px solid var(--accent);
 }
 
-.listaPermisos {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.listaPermisos li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  font-size: 0.86rem;
-}
-
-.permisoSi {
-  color: var(--success);
-}
-
-.permisoNo {
+.textoRol small {
+  display: block;
+  font-size: 0.78rem;
   color: var(--text-muted);
-}
-
-.separadorLista {
-  margin: 4px;
-  border: 0;
-  border-top: 1px solid var(--border);
-}
-
-.subtituloGrupo {
-  margin: 0 0 8px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
-.chipMiembro {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px 0 4px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  font-size: 0.82rem;
-}
-
-.chipAgregar {
-  height: 30px;
-  padding: 0 12px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-full);
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
-.chipAgregar:hover {
-  border-color: var(--accent);
-  color: var(--accent);
 }

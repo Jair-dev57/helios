@@ -13,17 +13,20 @@ async def usuarios_que_pueden_ver(db: AsyncSession, documento, candidatos: set[i
     """De los candidatos, los usuarios activos que pueden ver el documento (restringido: admins y compartidos)."""
     from src.features.auth.models import UsuarioModel
     from src.features.documentos.models import DocumentoAccesoModel
+    from src.features.espacios.services import ocultos_para
 
     if not candidatos:
         return set()
     activos = set((await db.execute(
         select(UsuarioModel.id).where(UsuarioModel.id.in_(candidatos), UsuarioModel.activo.is_(True))
     )).scalars().all())
-    if not documento.restringido:
-        return activos
     admins = set((await db.execute(
         select(UsuarioModel.id).where(UsuarioModel.id.in_(activos), UsuarioModel.es_administrador.is_(True))
     )).scalars().all())
+    # Fuera quien no ve el proyecto o el espacio donde esta
+    activos = {u for u in activos if documento.proyecto_id not in await ocultos_para(db, u, u in admins)}
+    if not documento.restringido:
+        return activos
     compartidos = set((await db.execute(
         select(DocumentoAccesoModel.usuario_id).where(DocumentoAccesoModel.documento_id == documento.id)
     )).scalars().all())
