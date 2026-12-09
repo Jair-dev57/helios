@@ -233,7 +233,7 @@ async def restaurar(db: AsyncSession, elemento, usuario_id: int | None) -> int |
     return carpeta_final
 
 
-async def _purgar_documento(db: AsyncSession, documento_id: int) -> None:
+async def _purgar_documento(db: AsyncSession, documento_id: int, usuario_id: int | None) -> None:
     """Borra el documento y los archivos de todas sus versiones del disco."""
     rutas = set((await db.execute(
         select(HistorialCambioModel.ruta).where(
@@ -245,7 +245,7 @@ async def _purgar_documento(db: AsyncSession, documento_id: int) -> None:
     actual = (await db.execute(select(DocumentoModel.ruta).where(DocumentoModel.id == documento_id))).scalar_one_or_none()
     if actual:
         rutas.add(actual)
-    await eliminar_documento(db, documento_id)
+    await eliminar_documento(db, documento_id, usuario_id)
     for ruta in rutas:
         _ruta_local(ruta).unlink(missing_ok=True)
 
@@ -253,7 +253,7 @@ async def _purgar_documento(db: AsyncSession, documento_id: int) -> None:
 async def eliminar_definitivamente(db: AsyncSession, elemento, usuario_id: int | None) -> None:
     """Borra para siempre el elemento; una carpeta, con todo lo que tiene dentro."""
     if isinstance(elemento, DocumentoModel):
-        await _purgar_documento(db, elemento.id)
+        await _purgar_documento(db, elemento.id, usuario_id)
         return
     datos = (elemento.id, elemento.nombre, elemento.proyecto_id)
     ids = await subarbol(db, elemento.id)
@@ -261,7 +261,7 @@ async def eliminar_definitivamente(db: AsyncSession, elemento, usuario_id: int |
         select(DocumentoModel.id).where(DocumentoModel.carpeta_id.in_(ids))
     )).scalars().all()
     for documento_id in documento_ids:
-        await _purgar_documento(db, documento_id)
+        await _purgar_documento(db, documento_id, usuario_id)
     # Una sola sentencia: la referencia a la carpeta padre se comprueba al final
     await db.execute(delete(CarpetaModel).where(CarpetaModel.id.in_(ids)))
     await db.commit()

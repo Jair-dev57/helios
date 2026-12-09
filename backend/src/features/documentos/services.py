@@ -55,7 +55,7 @@ async def documentos_ocultos(db: AsyncSession, request: Request, incluir_papeler
     """Ids de los documentos que el usuario autenticado no debe ver: los de la papelera (no se listan,
     no se buscan ni se abren) y los restringidos que no se le compartieron.
 
-    Los administradores ven todos los restringidos; el resto, los no restringidos y los que se les compartieron.
+    Los gerentes ven todos los restringidos; el resto, los no restringidos y los que se les compartieron.
     """
     from src.features.espacios.services import proyectos_sin_acceso
 
@@ -64,7 +64,7 @@ async def documentos_ocultos(db: AsyncSession, request: Request, incluir_papeler
         ocultos = set((await db.execute(
             select(DocumentoModel.id).where(DocumentoModel.eliminado_at.is_not(None))
         )).scalars().all())
-    # Archivos de espacios ajenos (personal de otro o de equipo sin ser miembro)
+    # Archivos de proyectos y espacios que no puede ver
     sin_acceso = await proyectos_sin_acceso(db, request)
     if sin_acceso:
         ocultos |= set((await db.execute(
@@ -119,7 +119,7 @@ async def cambiar_acceso(
                 select(UsuarioModel.nombre).where(UsuarioModel.id.in_(usuario_ids)).order_by(UsuarioModel.nombre)
             )).scalars().all())
         if restringido:
-            detalle = f"Acceso: administradores{', ' + ', '.join(nombres) if nombres else ''}"
+            detalle = f"Acceso: gerentes{', ' + ', '.join(nombres) if nombres else ''}"
         else:
             detalle = "Visible para todo el equipo"
         await registrar_cambio(
@@ -366,19 +366,21 @@ async def actualizar_documento(
     return documento
 
 
-async def eliminar_documento(db: AsyncSession, documento_id: int) -> bool:
+async def eliminar_documento(db: AsyncSession, documento_id: int, usuario_id: int | None = None) -> bool:
     from src.features.tareas.models import TareaDocumentoModel
 
     documento = await obtener_documento(db, documento_id)
     if not documento:
         return False
+    # Antes de cualquier commit, que expira el objeto
+    nombre, proyecto_id = documento.nombre, documento.proyecto_id
     enlaces = (await db.execute(
         select(TareaDocumentoModel).where(TareaDocumentoModel.documento_id == documento_id)
     )).scalars().all()
     for enlace in enlaces:
         await db.delete(enlace)
-    await eliminar_indice(db, "documento", documento_id)
-    await registrar_cambio(db, "documento", documento_id, documento.nombre, "eliminado", documento.proyecto_id, None)
     await db.delete(documento)
     await db.commit()
+    await eliminar_indice(db, "documento", documento_id)
+    await registrar_cambio(db, "documento", documento_id, nombre, "eliminado", proyecto_id, usuario_id)
     return True
