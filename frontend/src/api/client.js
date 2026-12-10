@@ -30,8 +30,10 @@ client.interceptors.response.use(
   (error) => {
     // En el login un 401 significa credenciales invalidas, no sesion expirada
     if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login')) {
+      // Si habia sesion, se vencio (o la cerraron): el login lo explica
+      const habiaSesion = !!localStorage.getItem('access_token');
       localStorage.removeItem('access_token');
-      window.location.href = '/login';
+      window.location.href = habiaSesion ? '/login?expirada=1' : '/login';
     }
     return Promise.reject(error);
   }

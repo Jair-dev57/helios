@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Bell, Eye, EyeOff, FileDown, Folder, Users } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertCircle, ArrowRight, Clock, Bell, Eye, EyeOff, FileDown, Folder, Users } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import SolEngranado from './SolEngranado';
 import styles from './Login.module.css';
@@ -19,6 +19,8 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const { login, error } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sesionExpirada = searchParams.get('expirada') === '1' && !error;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -65,6 +67,13 @@ const Login = () => {
         <div className={styles.card}>
           <h1 className={styles.cardTitle}>Inicia sesion</h1>
           <p className={styles.cardSubtitle}>Bienvenido de nuevo. Accede a tu cuenta.</p>
+
+          {sesionExpirada && (
+            <div className={styles.aviso} role="status">
+              <Clock size={18} />
+              <span>Tu sesión se cerró tras 30 minutos sin actividad. Vuelve a ingresar.</span>
+            </div>
+          )}
 
           {error && (
             <div className={styles.error} role="alert">

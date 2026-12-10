@@ -1,4 +1,5 @@
 import React, { createContext, useState, useEffect } from 'react';
+import { vigilarSesion } from '../utils/sesion';
 import { login as apiLogin, logout as apiLogout, getMe, getMisSecciones } from '../api/auth';
 
 export const AuthContext = createContext();
@@ -30,6 +31,9 @@ export const AuthProvider = ({ children }) => {
     };
     verificarSesion();
   }, []);
+
+  // Con sesion abierta: se renueva mientras haya actividad y expira tras 30 min sin ella
+  useEffect(() => (user ? vigilarSesion() : undefined), [user]);
 
   const login = async (identificador, password) => {
     setError(null);

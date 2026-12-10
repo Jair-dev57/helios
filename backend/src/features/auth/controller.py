@@ -18,6 +18,7 @@ from src.features.auth.schemas import (
     ImagenSubida,
     LoginRequest,
     LoginRespuesta,
+    TokenRenovado,
 )
 from src.features.auth.services import (
     obtener_usuarios,
@@ -73,6 +74,21 @@ class AuthController(Controller):
             es_administrador=usuario.es_administrador,
             access_token=token,
         )
+
+    @post("/renovar", status_code=200)
+    async def renovar(self, request: Request, db_session: AsyncSession) -> TokenRenovado:
+        """Da un token nuevo (otros 30 min) mientras el usuario sigue usando la app.
+
+        Lo pide el navegador solo si hubo actividad; un token vencido no llega aqui (401).
+        """
+        usuario = await _usuario_actual(request, db_session)
+        if not usuario.activo:
+            raise NotAuthorizedException("Usuario desactivado")
+        token = jwt_auth.create_token(
+            identifier=str(usuario.id),
+            token_extras={"email": usuario.email, "nombre": usuario.nombre},
+        )
+        return TokenRenovado(access_token=token)
 
     @get("/me")
     async def me(self, request: Request, db_session: AsyncSession) -> MiUsuarioRespuesta:

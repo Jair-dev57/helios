@@ -54,6 +54,10 @@ class LoginRequest(Struct):
     usuario: str  # email o nombre de usuario
     password: str
 
+class TokenRenovado(Struct):
+    access_token: str
+
+
 class LoginRespuesta(Struct):
     acceso: bool
     mensaje: str
