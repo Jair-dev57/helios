@@ -5,7 +5,7 @@ from litestar import Controller, Request, delete, get, post, put
 from litestar.exceptions import ClientException, NotFoundException, ValidationException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.permisos import requerir_seccion
+from src.core.permisos import requerir_poder_eliminar, requerir_seccion
 from src.features.documentos.services import documentos_ocultos
 from src.features.etiquetas import services
 from src.features.espacios.services import requerir_acceso
@@ -81,4 +81,5 @@ class EtiquetaController(Controller):
         if not etiqueta:
             raise NotFoundException(detail="Etiqueta no encontrada")
         await requerir_acceso(db_session, request, etiqueta.proyecto_id)
+        await requerir_poder_eliminar(db_session, request)
         await services.eliminar(db_session, etiqueta)

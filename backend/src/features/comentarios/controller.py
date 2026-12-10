@@ -2,7 +2,7 @@ from litestar import Controller, Request, delete, get, post, put
 from litestar.exceptions import NotFoundException, PermissionDeniedException, ValidationException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.permisos import es_admin, requerir_seccion
+from src.core.permisos import es_admin, requerir_poder_eliminar, requerir_seccion
 from src.features.comentarios import services
 from src.features.comentarios.schemas import Comentario, ComentarioTexto
 from src.features.documentos.controller import _documento_visible
@@ -61,7 +61,8 @@ class ComentarioController(Controller):
 
     @delete("/comentarios/{comentario_id:int}")
     async def eliminar(self, request: Request, db_session: AsyncSession, comentario_id: int) -> None:
-        """Lo borra quien lo escribio o un gerente."""
+        """Solo un gerente borra comentarios."""
         await requerir_seccion(db_session, request, "documentos")
         comentario = await _comentario_propio(db_session, request, comentario_id, permitir_admin=True)
+        await requerir_poder_eliminar(db_session, request)
         await services.eliminar(db_session, comentario)

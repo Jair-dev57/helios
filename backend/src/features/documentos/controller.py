@@ -12,7 +12,7 @@ from litestar.params import Body
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.permisos import es_admin, requerir_admin, requerir_seccion, id_usuario
+from src.core.permisos import es_admin, requerir_admin, requerir_poder_eliminar, requerir_seccion, id_usuario
 from src.features.documentos.schemas import (
     DocumentoCrear,
     DocumentoAcceso,
@@ -343,6 +343,7 @@ class DocumentoController(Controller):
         """Manda el documento a la papelera (se elimina definitivamente desde alli)."""
         await requerir_seccion(db_session, request, "documentos")
         documento = await _documento_visible(db_session, request, documento_id)
+        await requerir_poder_eliminar(db_session, request)
         await _sin_bloqueo_ajeno(db_session, request, documento)
         usuario_id = id_usuario(request)
         await mover_documento_a_papelera(db_session, documento, usuario_id)

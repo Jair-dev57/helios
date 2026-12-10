@@ -99,7 +99,7 @@ function NodoCarpeta({ carpeta, arbol, carpetaActivaId, expandidas, docActivoId,
           <button title="Cambiar color" aria-label="Cambiar color" onClick={() => acciones.onCambiarColor(carpeta)}>
             <Palette size={13} />
           </button>
-          <button title="Eliminar carpeta" onClick={() => acciones.onEliminar(carpeta.id)}>×</button>
+          {acciones.onEliminar && <button title="Eliminar carpeta" onClick={() => acciones.onEliminar(carpeta.id)}>×</button>}
         </div>
       </div>
       {expandida && tieneContenido && (
@@ -720,7 +720,8 @@ export default function Documentos() {
     onToggle: toggleExpandida,
     onNuevaSubcarpeta: abrirNuevaCarpeta,
     onCambiarColor: abrirCambiarColor,
-    onEliminar: handleEliminarCarpeta,
+    // Borrar es solo del gerente; el desarrollador crea y edita
+    ...(esAdministrador && { onEliminar: handleEliminarCarpeta }),
     onVerArchivo: setDocVisible,
   };
 
@@ -923,8 +924,7 @@ export default function Documentos() {
                 bloquear,
                 desbloquear,
                 compartir: abrirCompartir,
-                eliminarArchivo: handleEliminarDocumento,
-                eliminarCarpeta: handleEliminarCarpeta,
+                ...(esAdministrador && { eliminarArchivo: handleEliminarDocumento, eliminarCarpeta: handleEliminarCarpeta }),
                 mover,
                 ...(esAdministrador && { gestionarAcceso: setDocAcceso }),
               }}

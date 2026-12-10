@@ -329,7 +329,7 @@ export default function ExploradorArchivos({
 
   const eliminar = (clave) => {
     const el = buscarPorClave(clave);
-    if (!el?.item) return;
+    if (!el?.item || !acciones.eliminarArchivo) return;
     if (el.tipo === 'carpeta') acciones.eliminarCarpeta(el.item.id);
     else acciones.eliminarArchivo(el.item.id);
   };
@@ -808,7 +808,7 @@ export default function ExploradorArchivos({
             {esCarpeta ? 'Descargar como ZIP' : 'Descargar esta carpeta (ZIP)'}
           </button>
         )}
-        {el && (
+        {el && acciones.eliminarArchivo && (
           <>
             <hr />
             <button role="menuitem" className={styles.peligro} onClick={hacer(() => eliminar(menu.clave))}>

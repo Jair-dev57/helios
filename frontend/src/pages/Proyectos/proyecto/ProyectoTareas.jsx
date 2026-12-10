@@ -113,9 +113,9 @@ function MenuColumna({ columna, columnas, totalTareas, onRenombrar, onCambiar, o
         <ArrowRight size={14} /> Mover a la derecha
       </button>
 
-      <hr className={styles.menuSeparador} />
+      {onEliminar && <hr className={styles.menuSeparador} />}
 
-      {otras.length === 0 ? (
+      {!onEliminar ? null : otras.length === 0 ? (
         <p className={styles.menuAyuda}>El tablero necesita al menos una columna.</p>
       ) : totalTareas > 0 ? (
         <div className={styles.menuEliminar}>
@@ -670,7 +670,7 @@ export default function ProyectoTareas() {
                 onRenombrar={(nombre) => renombrarColumna(columna, nombre)}
                 onCambiar={(cambios) => cambiarColumna(columna, cambios)}
                 onMover={(direccion) => moverColumna(columna, direccion)}
-                onEliminar={(moverA) => borrarColumna(columna, moverA)}
+                onEliminar={esAdministrador ? (moverA) => borrarColumna(columna, moverA) : undefined}
                 onClickTarea={abrirModalEditar}
                 onAgregar={abrirModalCrear}
               />
@@ -852,11 +852,11 @@ export default function ProyectoTareas() {
 
               <div className={f.pie}>
                 <span className={f.pieIzquierda}>
-                  {editando ? (
+                  {editando ? (esAdministrador && (
                     <button type="button" className={shared.btnDanger} onClick={handleEliminar} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                       <Trash2 size={14} /> Eliminar
                     </button>
-                  ) : (
+                  )) : (
                     <label><input type="checkbox" checked={crearOtra} onChange={(e) => setCrearOtra(e.target.checked)} /> Crear otra</label>
                   )}
                 </span>

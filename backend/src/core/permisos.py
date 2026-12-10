@@ -41,6 +41,14 @@ async def requerir_admin(db_session: AsyncSession, request: Request) -> None:
         raise PermissionDeniedException(detail="Solo un gerente puede realizar esta accion")
 
 
+async def requerir_poder_eliminar(db_session: AsyncSession, request: Request) -> None:
+    """Los desarrolladores solo crean y editan: borrar (aunque sea a la papelera) es del gerente."""
+    if not request.user:
+        raise PermissionDeniedException(detail="No autenticado")
+    if not await es_admin(db_session, request):
+        raise PermissionDeniedException(detail="Solo un gerente puede eliminar")
+
+
 async def requerir_seccion(db_session: AsyncSession, request: Request, seccion: str) -> None:
     """Lanza 403 si el usuario no tiene la seccion en su rol."""
     if not request.user:

@@ -10,7 +10,7 @@ from litestar.response import File
 from litestar.exceptions import ClientException, NotFoundException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.permisos import requerir_seccion, id_usuario
+from src.core.permisos import requerir_poder_eliminar, requerir_seccion, id_usuario
 from src.features.carpetas.schemas import CarpetaCrear, CarpetaActualizar, CarpetaRespuesta
 from src.features.carpetas.services import (
     obtener_carpetas,
@@ -114,6 +114,7 @@ class CarpetaController(Controller):
         if not carpeta:
             raise NotFoundException(detail="Carpeta no encontrada")
         await requerir_acceso(db_session, request, carpeta.proyecto_id)
+        await requerir_poder_eliminar(db_session, request)
         usuario_id = id_usuario(request)
         bloqueados = await bloqueados_por_otros(db_session, await subarbol(db_session, carpeta_id), usuario_id)
         if bloqueados:

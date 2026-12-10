@@ -228,7 +228,9 @@ export default function ComentariosDocumento({ documentoId, onCambio }) {
                       {propio && (
                         <button onClick={() => setEditando(c.id)} aria-label="Editar comentario" title="Editar"><Pencil size={13} /></button>
                       )}
-                      <button onClick={() => borrar(c.id)} aria-label="Eliminar comentario" title="Eliminar"><Trash2 size={13} /></button>
+                      {esAdministrador && (
+                        <button onClick={() => borrar(c.id)} aria-label="Eliminar comentario" title="Eliminar"><Trash2 size={13} /></button>
+                      )}
                     </span>
                   )}
                 </header>

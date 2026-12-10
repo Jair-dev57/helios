@@ -3,12 +3,14 @@ import { Pencil, Trash2, Tag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { actualizarEtiqueta, eliminarEtiqueta } from '../../api/etiquetas';
 import IconoArchivo from '../../components/ui/IconoArchivo';
+import { useAuth } from '../../hooks/useAuth';
 import { COLORES_CARPETA } from '../../utils/coloresCarpeta';
 import { fechaRelativa, fechaCompleta } from '../../utils/formato';
 import styles from './Etiquetas.module.css';
 
 /** Todos los archivos del proyecto con una etiqueta; tambien renombrarla, cambiar su color o eliminarla */
 export default function VistaEtiqueta({ etiqueta, documentos, etiquetasPorId, rutaDe, docActivoId, onAbrir, onCambio, onEliminada }) {
+  const { esAdministrador } = useAuth();
   const [renombrando, setRenombrando] = useState(false);
   const [nombre, setNombre] = useState(etiqueta.nombre);
 
@@ -88,7 +90,7 @@ export default function VistaEtiqueta({ etiqueta, documentos, etiquetasPorId, ru
             ))}
           </div>
           <button className={styles.icono} onClick={() => setRenombrando(true)} title="Renombrar" aria-label="Renombrar etiqueta"><Pencil size={15} /></button>
-          <button className={`${styles.icono} ${styles.peligro}`} onClick={eliminar} title="Eliminar etiqueta" aria-label="Eliminar etiqueta"><Trash2 size={15} /></button>
+          {esAdministrador && <button className={`${styles.icono} ${styles.peligro}`} onClick={eliminar} title="Eliminar etiqueta" aria-label="Eliminar etiqueta"><Trash2 size={15} /></button>}
         </div>
       </header>
 

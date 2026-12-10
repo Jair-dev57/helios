@@ -3,7 +3,7 @@ from litestar import Controller, get, post, put, delete, Request
 from litestar.exceptions import NotFoundException, PermissionDeniedException, ValidationException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.permisos import es_admin, requerir_seccion, id_usuario
+from src.core.permisos import es_admin, requerir_poder_eliminar, requerir_seccion, id_usuario
 from src.features.documentos.services import documentos_ocultos
 from src.features.espacios.services import es_asignado, proyectos_sin_acceso, requerir_acceso
 from src.features.tareas.models import TareaModel
@@ -154,6 +154,7 @@ class TareaController(Controller):
     async def eliminar(self, request: Request, db_session: AsyncSession, tarea_id: int) -> None:
         await requerir_seccion(db_session, request, "tareas")
         await _tarea_visible(db_session, request, tarea_id)
+        await requerir_poder_eliminar(db_session, request)
         usuario_id = id_usuario(request)
         eliminado = await eliminar_tarea(db_session, tarea_id, usuario_id)
         if not eliminado:
@@ -233,5 +234,6 @@ class ColumnaController(Controller):
         """Elimina la columna; si tiene tareas, `mover_a` indica la columna que las recibe."""
         await requerir_seccion(db_session, request, "tareas")
         await _columna_visible(db_session, request, columna_id)
+        await requerir_poder_eliminar(db_session, request)
         if not await eliminar_columna(db_session, columna_id, mover_a):
             raise NotFoundException(detail="Columna no encontrada")
